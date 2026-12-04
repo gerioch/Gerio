@@ -36,8 +36,8 @@ Vérifiez que vous voyez bien `index.html`, `app.html`, `api`, `lib`… directem
    Le message « Success » doit s’afficher.
 3. Menu **Project Settings → API** (ou **Data API / API Keys**). Notez :
    - **Project URL** → ce sera `SUPABASE_URL`
-   - clé **anon / public** → `SUPABASE_ANON_KEY`
-   - clé **service_role** (secrète) → `SUPABASE_SERVICE_ROLE_KEY`
+   - clé **publishable** (`sb_publishable_…`) ou, dans l’onglet *Legacy*, clé **anon** → `SUPABASE_ANON_KEY`
+   - clé **secret** (`sb_secret_…`) ou, dans l’onglet *Legacy*, clé **service_role** → `SUPABASE_SERVICE_ROLE_KEY`
 
 ## Étape 3 – Préparer les paiements (Stripe)
 
