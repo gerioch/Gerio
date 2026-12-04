@@ -16,7 +16,12 @@ async function saveSubscription(sub, userId) {
   if (!userId) return;
   const item = sub.items && sub.items.data && sub.items.data[0];
   const priceId = item && item.price && item.price.id;
-  const plan = (sub.metadata && sub.metadata.plan) || (priceId === process.env.STRIPE_PRICE_REGIE ? 'regie' : 'proprio');
+  const byPrice = {};
+  for (const [k, v] of [['PROPRIO', 'proprio'], ['GERANT', 'gerant'], ['REGIE', 'regie']]) {
+    for (const s of ['', '_AN']) if (process.env['STRIPE_PRICE_' + k + s]) byPrice[process.env['STRIPE_PRICE_' + k + s]] = v;
+  }
+  // Le prix réellement payé prime (changement de formule depuis l’espace client).
+  const plan = byPrice[priceId] || (sub.metadata && sub.metadata.plan) || 'proprio';
   const periodEnd = sub.current_period_end || (item && item.current_period_end);
   await h.sbAdmin('abonnements?on_conflict=user_id', {
     method: 'POST',

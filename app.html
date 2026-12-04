@@ -1020,6 +1020,7 @@ document.addEventListener('click',e=>{
   const D=()=>S.docs.find(x=>x.id===id);
   switch(a){
     case'close':close();break;
+    case'per':PER=t.dataset.k;render();break;
     case'mail':sendModal(id);break;
     case'mailgo':mailGo(t.dataset.share==='1');break;
     case'bulk':bulkModal(unsent());break;
@@ -1027,7 +1028,7 @@ document.addEventListener('click',e=>{
     case'tplreset':ask('Revenir aux textes d’origine pour tous les modèles ?','Rétablir',()=>{S.modeles={};commit('Modèles rétablis')});break;
     case'bank':bankImport();break;
     case'bankok':bankApply();break;
-    case'subscribe':busy(t,'Redirection…',async()=>{const j=await apiPost('/api/checkout',{plan:t.dataset.k});location.href=j.url});break;
+    case'subscribe':busy(t,'Redirection…',async()=>{const j=await apiPost('/api/checkout',{plan:t.dataset.k,periode:t.dataset.p});location.href=j.url});break;
     case'portal':busy(t,'Ouverture…',async()=>{const j=await apiPost('/api/portal');location.href=j.url});break;
     case'logout':(async()=>{if(tmr){clearTimeout(tmr);await flush()}await sb.auth.signOut();location.replace(location.pathname)})();break;
     case'gosub':location.hash='#parametres';setTimeout(()=>document.getElementById('compte')?.scrollIntoView({behavior:'smooth'}),80);break;
@@ -1103,7 +1104,7 @@ document.addEventListener('submit',e=>{
   if(k==='tpl'){const m={};Object.keys(TPL).forEach(x=>{const s=(v[x+'_s']||'').trim(),b=(v[x+'_b']||'').trim();if(s!==TPL[x].s||b!==TPL[x].b)m[x]={s:s||TPL[x].s,b:b||TPL[x].b}});S.modeles=m;save();toast('Modèles enregistrés');return}
   if(k==='fic'){const files=[...$('#ficin').files];if(!files.length)return;const btn=$('#ficbtn');btn.disabled=true;uploadFiles(files,v.cat,v.lotId,(v.desc||'').trim(),btn).then(n=>{if(n){bTab='docs';commit(n+' document'+(n>1?'s':'')+' ajouté'+(n>1?'s':''))}else{btn.disabled=false;btn.textContent='Envoyer'}});return}
   if(k==='frais'){const m=+v.montant;if(!(m>0)){toast('Montant invalide');return}const o={immeubleId:v.immeubleId,date:v.date||td(),cat:v.cat,libelle:(v.libelle||'').trim(),fournisseurId:v.fournisseurId,montant:Math.round(m*100)/100,recup:!!v.recup};if(id)Object.assign(S.frais.find(f=>f.id===id),o);else S.frais.push({id:uid(),...o});commit('Dépense enregistrée');return}
-  if(k==='lot'){const o={immeubleId:v.immeubleId,ref:v.ref.trim()||'?',type:v.type,pieces:+v.pieces||0,surface:+v.surface||0,loyer:+v.loyer||0,charges:+v.charges||0,locataireId:v.locataireId};if(!id){const ac=access(),p=ac.paid&&PLANS[ac.plan];if(p&&S.lots.length>=p.max){toast(`La formule ${p.nom} est limitée à ${p.max} logements. Changez de formule dans Paramètres.`);return}}if(id)Object.assign(lot(id),o);else S.lots.push({id:uid(),...o});commit('Lot enregistré');return}
+  if(k==='lot'){const o={immeubleId:v.immeubleId,ref:v.ref.trim()||'?',type:v.type,pieces:+v.pieces||0,surface:+v.surface||0,loyer:+v.loyer||0,charges:+v.charges||0,locataireId:v.locataireId};if(!id){const ac=access(),p=ac.paid&&PLANS[ac.plan];if(p&&S.lots.length>=p.max){toast(`La formule ${p.nom} est limitée à ${p.max} logements. Passez à la formule supérieure dans Paramètres.`);return}}if(id)Object.assign(lot(id),o);else S.lots.push({id:uid(),...o});commit('Lot enregistré');return}
   if(k==='c'){const o={};['type','prenom','nom','rue','no','npa','localite','email','tel','notes'].forEach(x=>o[x]=(v[x]||'').trim());if(!o.nom){toast('Le nom est obligatoire');return}if(id)Object.assign(contact(id),o);else S.contacts.push({id:uid(),...o});commit('Contact enregistré');return}
   if(k==='doc'){
     const lignes=readLines();if(!lignes.length){toast('Ajoutez au moins une ligne');return}
@@ -1120,7 +1121,8 @@ document.addEventListener('submit',e=>{
 
 /* ---------- compte, base de données (Supabase) et abonnement ---------- */
 let sb=null,USER=null,ABO=null,READY=false,saving=false,again=false,tmr=null,retry=null;
-const PLANS={proprio:{nom:'Propriétaire',prix:12,max:5,txt:'Jusqu’à 5 logements'},regie:{nom:'Régie',prix:59,max:50,txt:'Jusqu’à 50 logements'}};
+const PLANS={proprio:{nom:'Propriétaire',prix:'12.99',an:'129.90',max:5,txt:'Jusqu’à 5 logements'},gerant:{nom:'Gérant',prix:'29.99',an:'299.90',max:20,txt:'Jusqu’à 20 logements'},regie:{nom:'Régie',prix:'79.99',an:'799.90',max:100,txt:'Jusqu’à 100 logements'}};
+let PER='mois';
 function save(){if(!READY||!USER)return;clearTimeout(tmr);setSync('pending');tmr=setTimeout(flush,800)}
 async function flush(){
   tmr=null;if(saving){again=true;return}saving=true;clearTimeout(retry);
@@ -1148,7 +1150,7 @@ async function apiPost(path,body){
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Service momentanément indisponible');return j;
 }
 async function loadAbo(){const{data}=await sb.from('abonnements').select('*').eq('user_id',USER.id).maybeSingle();ABO=data||null}
-function planCards(cur){return`<div class="plans">${Object.entries(PLANS).map(([k,p])=>`<div class="plan ${cur===k?'cur':''}"><b>${p.nom}</b><div class="pr">CHF ${p.prix}<small> / mois</small></div><div class="muted">${p.txt}</div><ul><li>Factures QR et rappels</li><li>Charges et décomptes</li><li>États des lieux avec photos</li><li>Documents</li></ul>${cur===k?'<span class="tag ok">Votre formule</span>':`<button class="btn p" data-a="subscribe" data-k="${k}">Choisir ${p.nom}</button>`}</div>`).join('')}</div><p class="muted" style="font-size:14px">Plus de 50 logements ? Écrivez-nous pour une offre. Résiliable à tout moment.</p>`}
+function planCards(cur){return`<div class="chips" role="group" aria-label="Facturation"><button class="chip ${PER==='mois'?'on':''}" data-a="per" data-k="mois">Mensuel</button><button class="chip ${PER==='an'?'on':''}" data-a="per" data-k="an">Annuel · 2 mois offerts</button></div><div class="plans">${Object.entries(PLANS).map(([k,p])=>`<div class="plan ${cur===k?'cur':''}"><b>${p.nom}</b><div class="pr">CHF ${PER==='an'?p.an:p.prix}<small> / ${PER==='an'?'an':'mois'}</small></div>${PER==='an'?`<div class="muted" style="font-size:14px">soit CHF ${(p.an/12).toFixed(2)} par mois</div>`:''}<div class="muted">${p.txt}</div><ul><li>Factures QR et rappels</li><li>Charges et décomptes</li><li>États des lieux avec photos</li><li>Documents</li></ul>${cur===k?'<span class="tag ok">Votre formule</span>':`<button class="btn p" data-a="subscribe" data-k="${k}" data-p="${PER}">Choisir ${p.nom}</button>`}</div>`).join('')}</div><p class="muted" style="font-size:14px">Plus de 100 logements ? Écrivez-nous pour une offre. Toutes les fonctions sont incluses dans chaque formule, résiliable à tout moment.</p>`}
 V.paywall=()=>({t:'Votre essai gratuit est terminé',sub:'Vos données sont conservées. Choisissez une formule pour continuer.',act:'',html:`<section class="card">${planCards()}</section>`});
 function compteHtml(){const ac=access();
   return`<section class="card" id="compte"><div class="hd"><h2>Compte et abonnement</h2></div>

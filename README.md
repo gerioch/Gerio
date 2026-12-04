@@ -45,8 +45,11 @@ Restez en **mode test** (interrupteur « Test mode ») tant que tout n’est pas
 
 1. Créez un compte sur **stripe.com** au nom de votre entreprise.
 2. **Catalogue de produits → Ajouter un produit** :
-   - « Gério Propriétaire » – prix **récurrent mensuel**, **CHF 12**. Copiez l’identifiant du prix (`price_…`) → `STRIPE_PRICE_PROPRIO`
-   - « Gério Régie » – prix **récurrent mensuel**, **CHF 59** → `STRIPE_PRICE_REGIE`
+   - « Gério Propriétaire » – prix **récurrent mensuel**, **CHF 12.99**. Copiez l’identifiant du prix (`price_…`) → `STRIPE_PRICE_PROPRIO`
+   - « Gério Gérant » – prix **récurrent mensuel**, **CHF 29.99** → `STRIPE_PRICE_GERANT`
+   - « Gério Régie » – prix **récurrent mensuel**, **CHF 79.99** → `STRIPE_PRICE_REGIE`
+   - Paiement annuel (facultatif) : dans chaque produit, **Ajouter un autre prix** récurrent **annuel** :
+     CHF 129.90 → `STRIPE_PRICE_PROPRIO_AN`, CHF 299.90 → `STRIPE_PRICE_GERANT_AN`, CHF 799.90 → `STRIPE_PRICE_REGIE_AN`
 3. **Développeurs → Clés API** : copiez la **clé secrète** (`sk_test_…`) → `STRIPE_SECRET_KEY`
 4. **Paramètres → Billing → Portail client** : activez-le et cliquez **Enregistrer** (une fois suffit).
    C’est là que vos clients changent de carte, téléchargent leurs factures ou résilient.
@@ -67,7 +70,9 @@ Le webhook Stripe se configure à l’étape 5, une fois l’adresse du site con
 | `SUPABASE_SERVICE_ROLE_KEY` | clé service_role (secrète) |
 | `STRIPE_SECRET_KEY` | `sk_test_…` |
 | `STRIPE_PRICE_PROPRIO` | `price_…` du produit Propriétaire |
+| `STRIPE_PRICE_GERANT` | `price_…` du produit Gérant |
 | `STRIPE_PRICE_REGIE` | `price_…` du produit Régie |
+| `STRIPE_PRICE_PROPRIO_AN`, `STRIPE_PRICE_GERANT_AN`, `STRIPE_PRICE_REGIE_AN` | les prix annuels (facultatif) |
 | `STRIPE_WEBHOOK_SECRET` | laissez vide pour l’instant (étape 5) |
 | `SITE_URL` | l’adresse du site, par ex. `https://gerio.ch` (ou l’adresse `…vercel.app` au début) |
 
@@ -139,7 +144,7 @@ Si quelque chose ne marche pas : Vercel → votre projet → **Logs** montre les
 1. Faites vérifier `cgv.html` et `confidentialite.html` par un juriste, complétez les passages entre crochets,
    puis retirez l’encadré jaune.
 2. Dans Stripe, passez en **mode réel** : recréez les deux produits, le webhook et récupérez la clé `sk_live_…`.
-3. Remplacez dans Vercel `STRIPE_SECRET_KEY`, `STRIPE_PRICE_PROPRIO`, `STRIPE_PRICE_REGIE` et `STRIPE_WEBHOOK_SECRET`, puis **Redeploy**.
+3. Remplacez dans Vercel `STRIPE_SECRET_KEY`, `STRIPE_PRICE_PROPRIO`, `STRIPE_PRICE_GERANT`, `STRIPE_PRICE_REGIE` et `STRIPE_WEBHOOK_SECRET`, puis **Redeploy**.
 4. Si votre entreprise est assujettie à la TVA, vérifiez avec votre fiduciaire comment l’afficher sur les abonnements
    (Stripe Tax peut s’en charger).
 

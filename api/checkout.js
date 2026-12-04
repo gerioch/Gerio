@@ -7,8 +7,12 @@ module.exports = async (req, res) => {
     const user = await h.sbUser(h.bearer(req));
     if (!user) return h.send(res, 401, { error: 'Session expirée, reconnectez-vous' });
     const body = await h.readJson(req);
-    const plan = body.plan === 'regie' ? 'regie' : 'proprio';
-    const price = h.env(plan === 'regie' ? 'STRIPE_PRICE_REGIE' : 'STRIPE_PRICE_PROPRIO');
+    const PRICES = { proprio: 'STRIPE_PRICE_PROPRIO', gerant: 'STRIPE_PRICE_GERANT', regie: 'STRIPE_PRICE_REGIE' };
+    const plan = PRICES[body.plan] ? body.plan : 'proprio';
+    const annuel = body.periode === 'an';
+    const varName = PRICES[plan] + (annuel ? '_AN' : '');
+    if (!process.env[varName]) return h.send(res, 400, { error: annuel ? 'Le paiement annuel n’est pas encore disponible. Choisissez le mensuel.' : 'Formule indisponible.' });
+    const price = process.env[varName];
     const rows = await h.sbAdmin('abonnements?select=customer_id&user_id=eq.' + encodeURIComponent(user.id));
     const customer = rows && rows[0] && rows[0].customer_id;
     const site = h.site(req);
@@ -22,8 +26,8 @@ module.exports = async (req, res) => {
       customer_email: customer ? undefined : user.email,
       allow_promotion_codes: 'true',
       locale: 'fr',
-      metadata: { user_id: user.id, plan },
-      subscription_data: { metadata: { user_id: user.id, plan } },
+      metadata: { user_id: user.id, plan, periode: annuel ? 'an' : 'mois' },
+      subscription_data: { metadata: { user_id: user.id, plan, periode: annuel ? 'an' : 'mois' } },
     });
     h.send(res, 200, { url: session.url });
   } catch (e) {

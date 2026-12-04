@@ -120,15 +120,18 @@ header{position:sticky;top:0;z-index:10;background:#ffffffee;backdrop-filter:blu
 .pl .who{color:var(--mute);margin:0 0 16px}.pl ul{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:8px}
 .pl li{padding-left:28px;position:relative}.pl li::before{content:"";position:absolute;left:4px;top:8px;width:12px;height:7px;border-left:2.5px solid var(--g);border-bottom:2.5px solid var(--g);transform:rotate(-45deg)}
 .pl .btn{margin-top:auto}
+.per{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:24px;background:#fff}.per button{border:0;background:none;min-height:42px;padding:0 16px;border-radius:9px;font:600 15px Inter,sans-serif;color:var(--mute);cursor:pointer}.per button.on{background:var(--g);color:#fff}
 </style>
 <section class="sec" id="tarifs"><div class="w">
   <h2>Des prix simples</h2>
-  <p class="intro">30 jours d’essai gratuit avec toutes les fonctions. Ensuite, un abonnement mensuel résiliable à tout moment.</p>
+  <p class="intro">Toutes les fonctions dans chaque formule : seul le nombre de logements change. 30 jours d’essai gratuit, puis un abonnement mensuel ou annuel (2 mois offerts), résiliable à tout moment.</p>
+  <div class="per" role="group" aria-label="Facturation"><button class="on" data-per="m" aria-pressed="true">Mensuel</button><button data-per="a" aria-pressed="false">Annuel · 2 mois offerts</button></div>
   <div class="plans">
-    <div class="pl"><h3>Propriétaire</h3><div class="pr">CHF 12<small> / mois</small></div><p class="who">Jusqu’à 5 logements</p><ul><li>Factures QR et rappels</li><li>Charges et décomptes</li><li>États des lieux avec photos</li><li>Documents et photos</li></ul><a class="btn" href="/app.html#inscription">Commencer l’essai</a></div>
-    <div class="pl hi"><h3>Régie</h3><div class="pr">CHF 59<small> / mois</small></div><p class="who">Jusqu’à 50 logements</p><ul><li>Tout ce qu’offre Propriétaire</li><li>Plusieurs immeubles et propriétaires</li><li>Devis et facturation des honoraires avec TVA</li><li>Résultat par immeuble</li></ul><a class="btn p" href="/app.html#inscription">Commencer l’essai</a></div>
-    <div class="pl"><h3>Sur mesure</h3><div class="pr" style="font-size:34px">Sur devis</div><p class="who">Plus de 50 logements</p><ul><li>Reprise de vos données</li><li>Accompagnement au démarrage</li><li>Conditions adaptées</li></ul><a class="btn" href="mailto:contact@gerio.ch">Nous écrire</a></div>
+    <div class="pl"><h3>Propriétaire</h3><div class="pr"><span data-m="CHF 12.99" data-a="CHF 129.90">CHF 12.99</span><small data-m=" / mois" data-a=" / an"> / mois</small></div><p class="who">Jusqu’à 5 logements</p><ul><li>Factures QR et rappels par e-mail</li><li>Import des paiements bancaires</li><li>Charges et décomptes</li><li>États des lieux avec photos</li><li>Documents et photos</li></ul><a class="btn" href="/app.html#inscription">Commencer l’essai</a></div>
+    <div class="pl hi"><h3>Gérant</h3><div class="pr"><span data-m="CHF 29.99" data-a="CHF 299.90">CHF 29.99</span><small data-m=" / mois" data-a=" / an"> / mois</small></div><p class="who">Jusqu’à 20 logements</p><ul><li>Toutes les fonctions incluses</li><li>Plusieurs immeubles</li><li>Envoi groupé des loyers du mois</li><li>Résultat par immeuble</li></ul><a class="btn p" href="/app.html#inscription">Commencer l’essai</a></div>
+    <div class="pl"><h3>Régie</h3><div class="pr"><span data-m="CHF 79.99" data-a="CHF 799.90">CHF 79.99</span><small data-m=" / mois" data-a=" / an"> / mois</small></div><p class="who">Jusqu’à 100 logements</p><ul><li>Toutes les fonctions incluses</li><li>Plusieurs propriétaires</li><li>Devis et honoraires avec TVA</li><li>Reprise de vos données offerte</li></ul><a class="btn" href="/app.html#inscription">Commencer l’essai</a></div>
   </div>
+  <p style="margin-top:22px;color:var(--mute)">Plus de 100 logements ? <a href="mailto:contact@gerio.ch">Écrivez-nous</a> pour une offre sur mesure.</p>
 </div></section>
 
 <style>
@@ -163,6 +166,6 @@ footer .w{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-betwee
   <span>© <span id="y">2026</span> Gério · édité par HomeVision Rénovation Sàrl, Route de Plantières 8, 1817 Brent</span>
   <span><a href="/cgv.html">Conditions générales</a> · <a href="/confidentialite.html">Confidentialité</a> · <a href="mailto:contact@gerio.ch">contact@gerio.ch</a></span>
 </div></footer>
-<script>{const y=document.getElementById('y');if(y)y.textContent=new Date().getFullYear()}</script>
+<script>{const y=document.getElementById('y');if(y)y.textContent=new Date().getFullYear();document.querySelectorAll('[data-per]').forEach(b=>b.addEventListener('click',()=>{const an=b.dataset.per==='a';document.querySelectorAll('[data-per]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});document.querySelectorAll('[data-m]').forEach(e=>{e.textContent=an?e.dataset.a:e.dataset.m})}))}</script>
 </body>
 </html>
