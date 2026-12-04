@@ -294,6 +294,31 @@ tr.row td{transition:background .15s}
 .todo li:not(.ok) button:hover .go{transform:translateX(4px)}.todo .go{transition:transform .2s}
 .optc{transition:border-color .2s,transform .2s,box-shadow .2s}.optc:hover{transform:translateY(-3px);box-shadow:0 12px 30px #0b1f4d14}
 </style>
+<style>
+.hfab{position:fixed;right:20px;bottom:20px;z-index:30;display:flex;align-items:center;gap:8px;min-height:50px;padding:0 18px 0 14px;border-radius:99px;border:0;background:var(--g);color:#fff;font:600 15px Inter,sans-serif;box-shadow:0 10px 30px #2a5bd755;cursor:pointer;transition:transform .2s}
+.hfab:hover{transform:translateY(-2px)}.hfab svg{width:22px;height:22px}
+.auth:not([hidden])~.hfab{display:none}
+@media(max-width:860px){.hfab{bottom:calc(84px + env(safe-area-inset-bottom));right:14px;padding:0 14px;min-height:46px}.hfab span{display:none}}
+.hp{position:fixed;right:20px;bottom:84px;z-index:31;width:min(400px,calc(100vw - 24px));max-height:min(640px,calc(100vh - 110px));display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px #0b1f4d33;overflow:hidden;animation:pop .25s cubic-bezier(.2,.7,.2,1) both}
+.hp[hidden]{display:none}
+@media(max-width:860px){.hp{right:12px;left:12px;width:auto;bottom:calc(140px + env(safe-area-inset-bottom));max-height:calc(100vh - 170px)}}
+.hph{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--g);color:#fff}.hph b{font:700 17px "Inter Tight",sans-serif}
+.hph button{border:0;background:#ffffff22;color:#fff;width:34px;height:34px;border-radius:50%;font-size:20px;cursor:pointer}
+#hpb{display:flex;flex-direction:column;min-height:0;flex:1}
+.htabs{display:flex;border-bottom:1px solid var(--line)}.htabs button{flex:1;border:0;background:none;padding:12px 4px;font-weight:600;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent}.htabs button.on{color:var(--g2);border-color:var(--g2)}
+.hbody{padding:14px 16px;overflow-y:auto;flex:1;min-height:0}
+.hcat{font-size:13px;font-weight:600;color:var(--mute);margin:14px 0 4px}
+.hq{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 0;font:500 15px Inter,sans-serif;color:var(--ink);cursor:pointer}.hq:hover{color:var(--g2)}
+.hfoot{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;padding-bottom:6px}
+.bub{max-width:88%;padding:10px 12px;border-radius:14px;font-size:15px;line-height:1.45;animation:fadeUp .25s both}
+.bub.a{background:var(--soft);align-self:flex-start;border-bottom-left-radius:4px}.bub.u{background:var(--g);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.typing{display:flex;gap:4px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:blink 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.chatf{display:flex;gap:8px;margin-top:10px}.chatf input{flex:1;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px}.chatf .btn{width:48px;padding:0}
+</style>
+<button class="hfab" id="hfab" aria-expanded="false" aria-controls="hp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/></svg><span>Aide</span></button>
+<div class="hp" id="hp" hidden role="dialog" aria-label="Aide et support"><div class="hph"><b>Aide et support</b><button data-a="hclose" aria-label="Fermer">×</button></div><div id="hpb"></div></div>
 <div class="mo" id="mo" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -326,6 +351,8 @@ const ic={
  cog:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M2.5 12h3M18.5 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+ send:'<path d="M4 12 20 4l-6 16-3-7z"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/>',
  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg>`;
@@ -1197,6 +1224,63 @@ function animView(){
     const f=n=>(m[1]||'')+String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'’')+(m[3]?m[3]:'')+(m[4]||'');
     const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=k<1?f(to*e):txt;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
 }
+
+/* ---------- aide, assistant et support ---------- */
+let HELPD=null,HTAB='aide',HQ='',HART=null,CHAT=[],CHATBUSY=false;
+async function loadHelp(){if(HELPD)return HELPD;try{HELPD=await (await fetch('/lib/help.json',{cache:'no-cache'})).json()}catch{HELPD=[]}return HELPD}
+const pageName=()=>{const r=route(),v=VIEWS.find(x=>x[0]===r);let n=v?v[1]:r;if(r==='immeubles'&&bSel)n+=' › '+({lots:'Lots',frais:'Charges et frais',decompte:'Décompte',edl:'États des lieux',docs:'Documents'}[bTab]||bTab);return n};
+const planName=()=>{const ac=access();return ac.paid?(PLANS[ac.plan]?.nom||ac.plan):ac.ok?'Essai gratuit':'Essai terminé'};
+function helpOpen(tab){HTAB=tab||HTAB;$('#hp').hidden=false;$('#hfab').setAttribute('aria-expanded','true');helpRender();loadHelp().then(()=>{if(HTAB==='aide')helpRender()})}
+function helpClose(){$('#hp').hidden=true;$('#hfab').setAttribute('aria-expanded','false')}
+function md(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^(\d+)[.)] /gm,'<b>$1.</b> ').replace(/\n/g,'<br>')}
+function helpRender(){
+  const C=CFG(),tabs=[['aide','Aide'],['ia','Assistant'],['contact','Contact']];
+  let body='';
+  if(HTAB==='aide'){
+    if(HART){const a=(HELPD||[]).find(x=>x.id===HART);body=a?`<button class="lnk" data-a="hback">← Toutes les questions</button><h3 style="margin:12px 0 8px">${esc(a.q)}</h3><p>${md(a.a)}</p><div class="hfoot">Pas résolu ? <button class="lnk" data-a="htab" data-k="ia">Demander à l’assistant</button> ou <button class="lnk" data-a="htab" data-k="contact">écrire au support</button>.</div>`:''}
+    else{const q=HQ.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''),L=(HELPD||[]).filter(a=>!q||(a.q+' '+a.a+' '+a.cat).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q));
+      const nz=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(q)L.sort((x,y)=>(nz(y.q).includes(q)?1:0)-(nz(x.q).includes(q)?1:0));
+      const cats=q?['Résultats']:[...new Set(L.map(a=>a.cat))];
+      body=`<input id="hq" class="search" style="max-width:none" type="search" placeholder="Rechercher : facture, décompte, photo…" value="${esc(HQ)}" aria-label="Rechercher dans l’aide">
+      ${HELPD?(L.length?cats.map(c=>`<div class="hcat">${esc(c)}</div>${L.filter(a=>q||a.cat===c).map(a=>`<button class="hq" data-a="hart" data-id="${a.id}">${esc(a.q)}</button>`).join('')}`).join(''):`<p class="muted">Aucun résultat. <button class="lnk" data-a="htab" data-k="ia">Posez la question à l’assistant</button>.</p>`):'<p class="muted">Chargement…</p>'}`}
+  }else if(HTAB==='ia'){
+    body=C.assistantEnabled?`<div class="chat" id="chat">${CHAT.length?'':`<div class="bub a">Bonjour ! Je réponds à vos questions sur Gério : factures, paiements, décomptes, états des lieux… Que puis-je faire pour vous ?</div>`}${CHAT.map(m=>`<div class="bub ${m.role==='user'?'u':'a'}">${m.role==='user'?esc(m.content):md(m.content)}${m.contact?'<br><button class="btn s" style="margin-top:8px" data-a="hescal">Écrire au support</button>':''}</div>`).join('')}${CHATBUSY?'<div class="bub a typing"><i></i><i></i><i></i></div>':''}</div>
+      <form data-hf="ia" class="chatf"><input name="m" placeholder="Votre question…" autocomplete="off" ${CHATBUSY?'disabled':''} aria-label="Votre question"><button class="btn p" ${CHATBUSY?'disabled':''} aria-label="Envoyer">${svg('send')}</button></form><p class="muted" style="font-size:13px;margin:6px 0 0">L’assistant ne voit pas vos données et peut se tromper : vérifiez les montants importants.</p>`
+      :`<p>L’assistant n’est pas encore activé.</p><p class="muted">Consultez <button class="lnk" data-a="htab" data-k="aide">l’aide</button> ou <button class="lnk" data-a="htab" data-k="contact">écrivez au support</button>.</p>`;
+  }else{
+    body=`<form data-hf="contact"><p class="muted" style="margin-top:0">Réponse en général sous 48 h ouvrées${C.contactEnabled?'':', à '+esc(C.supportEmail||'support@gerio.ch')}.</p>
+      <label class="f"><span>Sujet</span><select name="sujet"><option>Question sur l’utilisation</option><option>Problème technique</option><option>Abonnement et facturation</option><option>Suggestion</option></select></label>
+      <label class="f" style="margin-top:10px"><span>Votre message</span><textarea name="message" required minlength="5" style="min-height:140px" placeholder="Décrivez ce que vous essayiez de faire et ce qui s’est passé.">${esc(helpRender.pre||'')}</textarea></label>
+      <p class="muted" style="font-size:13px">Nous joignons automatiquement votre e-mail, votre formule et la page en cours (${esc(pageName())}).</p>
+      <button class="btn p" style="width:100%">${C.contactEnabled?'Envoyer au support':'Ouvrir ma messagerie'}</button></form>`;
+  }
+  $('#hpb').innerHTML=`<div class="htabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${HTAB===k}" class="${HTAB===k?'on':''}" data-a="htab" data-k="${k}">${l}</button>`).join('')}</div><div class="hbody">${body}</div>`;
+  const q=$('#hq');if(q)q.oninput=()=>{HQ=q.value;const p=q.selectionStart;helpRender();const n=$('#hq');n.focus();n.setSelectionRange(p,p)};
+  const ch=$('#chat');if(ch)ch.scrollTop=ch.scrollHeight;
+  if(HTAB==='ia'&&!CHATBUSY){const i=$('#hpb [name=m]');i&&i.focus()}
+}
+async function chatSend(text){
+  CHAT.push({role:'user',content:text});CHATBUSY=true;helpRender();
+  try{const j=await apiPost('/api/assistant',{messages:CHAT.map(m=>({role:m.role,content:m.content})),page:pageName(),plan:planName(),profil:S.profil});CHAT.push({role:'assistant',content:j.text||'…',contact:!!j.contact})}
+  catch(e){CHAT.push({role:'assistant',content:e.message||'L’assistant est momentanément indisponible.',contact:true})}
+  CHATBUSY=false;helpRender();
+}
+async function contactSend(f){
+  const v=Object.fromEntries(new FormData(f)),btn=f.querySelector('button.p'),C=CFG();
+  const conv=CHAT.length?CHAT.map(m=>(m.role==='user'?'Client : ':'Assistant : ')+m.content).join('\n'):'';
+  if(!C.contactEnabled){const body=v.message+'\n\n———\nCompte : '+(USER?.email||'')+'\nFormule : '+planName()+'\nPage : '+pageName();location.href='mailto:'+encodeURIComponent(C.supportEmail||'support@gerio.ch')+'?subject='+encodeURIComponent('[Gério] '+v.sujet)+'&body='+encodeURIComponent(body);return}
+  await busy(btn,'Envoi…',async()=>{await apiPost('/api/contact',{sujet:v.sujet,message:v.message,nom:S.company.nom,plan:planName(),page:pageName(),conversation:conv});helpRender.pre='';$('#hpb .hbody').innerHTML='<div class="empty"><b>Message envoyé</b>Nous vous répondrons par e-mail à '+esc(USER?.email||'')+'.</div>'});
+}
+$('#hfab').addEventListener('click',()=>$('#hp').hidden?helpOpen():helpClose());
+$('#hp').addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
+  if(a==='hclose')helpClose();
+  else if(a==='htab'){HTAB=t.dataset.k;HART=null;helpRender()}
+  else if(a==='hart'){HART=t.dataset.id;helpRender()}
+  else if(a==='hback'){HART=null;helpRender()}
+  else if(a==='hescal'){helpRender.pre='Je n’ai pas trouvé de réponse avec l’assistant. Ma question : '+((CHAT.filter(m=>m.role==='user').at(-1)||{}).content||'');HTAB='contact';helpRender()}
+  e.stopPropagation()});
+$('#hp').addEventListener('submit',e=>{const f=e.target;e.preventDefault();e.stopPropagation();if(f.dataset.hf==='ia'){const m=f.m.value.trim();if(m&&!CHATBUSY)chatSend(m)}else if(f.dataset.hf==='contact')contactSend(f)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#hp').hidden&&mo.hidden)helpClose()});
 
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{

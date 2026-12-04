@@ -52,3 +52,13 @@ grant usage on schema public to authenticated, service_role;
 grant select, insert, update on public.etats to authenticated;
 grant select on public.abonnements to authenticated;
 grant all on public.etats, public.abonnements to service_role;
+
+-- 5. Compteur de questions posées à l’assistant (utilisé uniquement par le serveur)
+create table if not exists public.assistant_usage (
+  user_id uuid references auth.users(id) on delete cascade,
+  jour date not null,
+  n int not null default 0,
+  primary key (user_id, jour)
+);
+alter table public.assistant_usage enable row level security;
+grant all on public.assistant_usage to service_role;

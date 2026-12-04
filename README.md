@@ -125,6 +125,29 @@ Avec ce réglage, les e-mails partent directement depuis Gério, y compris l’e
 Les e-mails partent au nom de la régie de l’utilisateur (« Régie Exemple Sàrl <factures@gerio.ch> »)
 et les réponses arrivent à l’adresse e-mail saisie dans ses Paramètres.
 
+## Étape 6 ter – Aide, assistant IA et support
+
+Le bouton **Aide** de l’application contient un centre d’aide (textes dans `lib/help.json`, modifiables),
+un assistant IA et un formulaire de contact.
+
+**Assistant IA (facultatif)**
+1. Créez un compte sur **console.anthropic.com**, ajoutez un moyen de paiement.
+2. **Settings → Limits** : fixez une **limite de dépense mensuelle** (par exemple 20 $) pour éviter toute surprise.
+3. **API Keys → Create Key**, copiez la clé `sk-ant-…`.
+4. Vercel → Environment Variables : `ANTHROPIC_API_KEY` = `sk-ant-…`
+   (facultatif : `ASSISTANT_DAILY_LIMIT` = nombre de questions par client et par jour, 40 par défaut).
+5. Relancez `supabase.sql` dans le SQL Editor (il ajoute la table `assistant_usage`), puis **Redeploy**.
+
+L’assistant répond uniquement à partir de `lib/help.json` : quand vous ajoutez une fonction, ajoutez aussi sa question/réponse.
+Il ne reçoit jamais les données des clients, seulement la page en cours et la formule.
+
+**Formulaire de contact**
+- Créez la boîte `support@gerio.ch` chez votre fournisseur e-mail.
+- Vercel : `SUPPORT_EMAIL` = `support@gerio.ch` (Resend doit être configuré, voir étape 6 bis), puis **Redeploy**.
+- Sans ce réglage, le formulaire ouvre la messagerie de l’utilisateur vers `support@gerio.ch`.
+- Chaque demande arrive avec l’e-mail du client, sa formule, la page où il était et, s’il y a lieu, sa conversation
+  avec l’assistant. Répondez simplement à l’e-mail.
+
 ## Étape 7 – Brancher votre nom de domaine
 
 1. Vercel : **Settings → Domains** → ajoutez `gerio.ch` (et `www.gerio.ch`).
