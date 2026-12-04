@@ -1,0 +1,7 @@
+{
+  "name": "gerio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gério – logiciel de gérance immobilière simple pour propriétaires et régies",
+  "engines": { "node": ">=18" }
+}
