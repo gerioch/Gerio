@@ -51,8 +51,12 @@ Restez en **mode test** (interrupteur « Test mode ») tant que tout n’est pas
    - Paiement annuel (facultatif) : dans chaque produit, **Ajouter un autre prix** récurrent **annuel** :
      CHF 129.90 → `STRIPE_PRICE_PROPRIO_AN`, CHF 299.90 → `STRIPE_PRICE_GERANT_AN`, CHF 799.90 → `STRIPE_PRICE_REGIE_AN`
 3. **Développeurs → Clés API** : copiez la **clé secrète** (`sk_test_…`) → `STRIPE_SECRET_KEY`
-4. **Paramètres → Billing → Portail client** : activez-le et cliquez **Enregistrer** (une fois suffit).
-   C’est là que vos clients changent de carte, téléchargent leurs factures ou résilient.
+4. **Paramètres → Billing → Portail client** : activez-le, puis dans **Abonnements → Changer de formule**,
+   autorisez le passage entre les 3 produits (Propriétaire, Gérant, Régie) avec leurs prix mensuels et annuels.
+   Cliquez **Enregistrer**. C’est là que vos clients changent de formule ou de carte, téléchargent leurs factures ou résilient.
+
+   Les fonctions par formule (dans `app.html`, chercher `const FEAT=`) : décomptes, import bancaire et envoi groupé
+   dès Gérant ; devis, TVA et modèles d’e-mails personnalisés en Régie. Pendant l’essai gratuit, tout est ouvert.
 
 Le webhook Stripe se configure à l’étape 5, une fois l’adresse du site connue.
 

@@ -260,6 +260,7 @@ details.adv .fg{margin-top:8px}
 </style>
 
 <style>.bk{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}.bk input{width:20px;height:20px;flex:none;margin-top:2px}</style>
+<style>.lockc{text-align:center;padding:36px 20px}.lockc>svg{width:34px;height:34px;color:var(--g2);margin-bottom:10px}.lockc h2{font-size:22px;max-width:520px;margin:0 auto 8px}.lockc p{max-width:480px;margin:0 auto 18px}</style>
 <div class="mo" id="mo" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -292,6 +293,7 @@ const ic={
  cog:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M2.5 12h3M18.5 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg>`;
 const VIEWS=[['tableau','Tableau de bord','Accueil','home'],['immeubles','Immeubles','Immeubles','bld'],['contacts','Contacts','Contacts','ppl'],['factures','Devis et factures','Factures','doc'],['paiements','Paiements','Paiements','pay'],['parametres','Paramètres','Paramètres','cog']];
@@ -451,9 +453,10 @@ function decompte(bid,du,au,cle){
   return{fr,cats,tot,W,rows,unit:cle==='surface'?'m²':cle==='pieces'?'p.':'part'};
 }
 T_.decompte=(b)=>{
+  if(!hasF('decompte'))return lockHtml('decompte');
   const R=decompte(b.id,pDu,pAu,pCle),done=S.decomptes.find(x=>x.immeubleId===b.id&&x.du===pDu&&x.au===pAu);
   const due=R.rows.filter(r=>r.l.locataireId&&r.solde>0),ref=R.rows.filter(r=>r.l.locataireId&&r.solde<0);
-  return`${perHtml()}<div><section class="card"><div class="hd"><div><h2>Répartition par lot</h2><div class="muted">Charges récupérables de ${chf(R.tot)} réparties sur ${R.W} ${R.unit}</div></div></div>
+  return`${trialTag('decompte')}${perHtml()}<div><section class="card"><div class="hd"><div><h2>Répartition par lot</h2><div class="muted">Charges récupérables de ${chf(R.tot)} réparties sur ${R.W} ${R.unit}</div></div></div>
   ${R.rows.length?`<table class="stack"><thead><tr><th>Lot</th><th>Locataire</th><th class="num">Clé</th><th class="num">Part</th><th class="num">Acomptes</th><th class="num">Solde</th><th></th></tr></thead><tbody>${R.rows.map(r=>`<tr><td><b>${esc(r.l.ref)}</b></td><td>${r.l.locataireId?esc(cname(contact(r.l.locataireId))):'<span class="tag">Vacant – propriétaire</span>'}</td><td class="num">${r.w} ${R.unit}</td><td class="num">${chf(r.part,false)}</td><td class="num">${chf(r.ac,false)}</td><td class="num"><b style="color:${r.solde>0?'var(--bad)':r.solde<0?'var(--ok)':'inherit'}">${r.solde>0?'+':''}${chf(r.solde,false)}</b></td><td>${r.l.locataireId&&r.w?`<button class="btn s" data-a="decview" data-id="${r.l.id}">Voir</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucun lot dans cet immeuble.</div>'}
   <p class="muted" style="font-size:14px">Solde positif : à payer par le locataire. Négatif : à lui rembourser. Les acomptes sont ceux facturés sur la période ; un changement de locataire en cours de période n’est pas encore réparti au prorata.</p>
   <div class="foot">${done?`<span class="tag ok">Soldes facturés le ${fd(done.date)}</span>`:`<button class="btn p" data-a="decfact" ${due.length?'':'disabled'}>Facturer les soldes (${due.length})</button>`}</div>
@@ -475,7 +478,7 @@ V.contacts=()=>{
 
 let dTab='facture',dFilter='toutes';
 V.factures=()=>{
-  if(S.profil==='proprio')dTab='facture';
+  if(S.profil==='proprio'||!hasF('devis'))dTab='facture';
   const F={toutes:()=>true,ouvertes:d=>['ouverte','partiel','retard'].includes(st(d)),retard:d=>st(d)==='retard',payees:d=>st(d)==='payee',brouillons:d=>st(d)==='brouillon'};
   const list=S.docs.filter(d=>d.kind===dTab&&(dTab==='devis'||F[dFilter](d))).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.no<b.no?1:-1));
   const sum=list.reduce((a,d)=>a+total(d).ttc,0);
@@ -567,7 +570,7 @@ function edDoc(id,kind){
   <label class="f"><span>Client</span><select name="contactId" required><option value="">Choisir…</option>${opts(S.contacts.slice().sort((a,b)=>cname(a).localeCompare(cname(b),'fr')).map(c=>[c.id,cname(c)+' ('+(TYPES_C[c.type]||'')+')']),d.contactId)}</select></label>
   <label class="f"><span>Lot concerné (facultatif)</span><select name="lotId"><option value="">—</option>${opts(S.lots.map(l=>[l.id,(imm(l.immeubleId)?.nom||'')+' · '+l.ref]),d.lotId)}</select></label>
   ${fl('Date','date',d.date,'','date')}${fl(dv?'Valable jusqu’au':'Échéance','echeance',d.echeance,'','date')}
-  ${S.profil!=='proprio'||S.company.tvaNo||d.tva?`<label class="ck w"><input type="checkbox" name="tva" ${d.tva?'checked':''}> Soumis à la TVA (${esc(S.company.taux)} %)</label>`:''}</div>
+  ${(S.profil!=='proprio'||S.company.tvaNo||d.tva)&&(hasF('tva')||d.tva)?`<label class="ck w"><input type="checkbox" name="tva" ${d.tva?'checked':''}> Soumis à la TVA (${esc(S.company.taux)} %)</label>`:''}</div>
   <div class="lns"><div class="muted" style="font-size:14px;margin-bottom:6px">Lignes : désignation, quantité, prix unitaire CHF</div><div id="lns">${d.lignes.map(lnRow).join('')}</div>
   <button type="button" class="btn s" data-a="addl">${svg('plus')}Ajouter une ligne</button></div>
   <div class="tot" id="edtot"></div>
@@ -949,7 +952,7 @@ const TPL={
   rappel3:{l:'Mise en demeure',s:'Mise en demeure – facture {numero}',b:'Bonjour {nom},\n\nMalgré nos rappels, la facture {numero} reste impayée. Le solde dû s’élève à CHF {montant}.\n\nNous vous mettons en demeure de régler ce montant d’ici au {echeance}. À défaut, nous serons contraints d’entreprendre les démarches prévues par la loi.\n\nMeilleures salutations\n{regie}\n{telephone}'},
   devis:{l:'Devis',s:'Devis {numero}',b:'Bonjour {nom},\n\nVeuillez trouver ci-joint notre devis {numero} d’un montant de CHF {montant}, valable jusqu’au {echeance}.\n\nNous restons à votre disposition pour toute question.\n\nMeilleures salutations\n{regie}\n{telephone}'}};
 const tplType=d=>d.kind==='devis'?'devis':d.rappels&&d.rappels.length?'rappel'+Math.min(3,d.rappels.length):d.periode?'loyer':'facture';
-const tplGet=k=>({...TPL[k],...((S.modeles||{})[k]||{})});
+const tplGet=k=>({...TPL[k],...(hasF('modeles')?((S.modeles||{})[k]||{}):{})});
 function tplFill(str,d){const k=contact(d.contactId),l=d.lotId&&lot(d.lotId),c=S.company;
   const v={nom:k?cname(k):'',numero:d.no,montant:chf(d.kind==='devis'?total(d).ttc:solde(d),false),echeance:fd(d.echeance),mois:d.periode?ml(d.periode):'',logement:l?(l.type+' '+l.ref):'',immeuble:l?imm(l.immeubleId)?.nom||'':'',regie:c.nom||'',telephone:c.tel||'',email:c.email||''};
   return String(str).replace(/\{(\w+)\}/g,(m,x)=>x in v?v[x]:m)}
@@ -1007,11 +1010,20 @@ async function bulkGo(ids,btn){
     try{await mailServer(d,k.email,tplFill(t.s,d),tplFill(t.b,d));ok++}catch(e){ko++}}
   commit(`${ok} e-mail${ok>1?'s':''} envoyé${ok>1?'s':''}${ko?` · ${ko} échec${ko>1?'s':''}, réessayez plus tard`:''}`);
 }
-function modelesHtml(){return`<section class="card"><div class="hd"><div><h2>Modèles d’e-mails</h2><div class="muted">Textes proposés lors de l’envoi des factures, rappels et devis.</div></div></div>
+function modelesHtml(){if(!hasF('modeles'))return`<section class="card"><div class="hd"><div><h2>Modèles d’e-mails</h2><div class="muted">Les textes standards sont utilisés. La personnalisation est incluse dans la formule Régie.</div></div><button class="btn s" data-a="upgrade">Changer de formule</button></div></section>`;return`<section class="card"><div class="hd"><div><h2>Modèles d’e-mails</h2><div class="muted">Textes proposés lors de l’envoi des factures, rappels et devis.</div></div></div>
   <details class="adv" style="margin-top:0;border:0;padding:0"><summary>Personnaliser les textes</summary>
   <p class="muted" style="font-size:14px">Mots remplacés automatiquement : {nom} {numero} {montant} {echeance} {mois} {logement} {immeuble} {regie} {telephone} {email}</p>
   <form data-f="tpl">${Object.keys(TPL).map(k=>{const t=tplGet(k);return`<div class="sec" style="font-size:16px">${esc(TPL[k].l)}</div><div class="fg"><label class="f w"><span>Objet</span><input name="${k}_s" value="${esc(t.s)}"></label><label class="f w"><span>Message</span><textarea name="${k}_b" style="min-height:160px">${esc(t.b)}</textarea></label></div>`}).join('')}
   <div class="foot"><button type="button" class="btn" data-a="tplreset">Revenir aux textes d’origine</button><button class="btn p">Enregistrer les modèles</button></div></form></details></section>`}
+
+/* ---------- fonctions selon la formule ---------- */
+const FEAT={decompte:{lvl:2,l:'Les décomptes de charges'},banque:{lvl:2,l:'L’import bancaire automatique'},bulk:{lvl:2,l:'L’envoi groupé des factures'},devis:{lvl:3,l:'Les devis'},tva:{lvl:3,l:'La TVA sur les factures'},modeles:{lvl:3,l:'Les modèles d’e-mails personnalisés'}};
+const LVL={proprio:1,gerant:2,regie:3},LVLN={2:'Gérant',3:'Régie'};
+function hasF(f){const ac=access();if(!ac.paid)return true;return(LVL[ac.plan]||1)>=FEAT[f].lvl}
+const trialTag=f=>{const ac=access();return!ac.paid?hint(`${FEAT[f].l} ${FEAT[f].l.startsWith('Les')?'sont inclus':'est incluse'} dans votre essai, puis dans la formule ${LVLN[FEAT[f].lvl]}${FEAT[f].lvl<3?' et Régie':''}.`):''};
+function lockHtml(f){const F=FEAT[f];return`<section class="card lockc">${svg('lock')}<h2>${F.l} ${F.l.startsWith('Les')?'sont disponibles':'est disponible'} dès la formule ${LVLN[F.lvl]}</h2><p class="muted">Votre formule actuelle : ${esc(PLANS[access().plan]?.nom||'')}. Vous pouvez changer à tout moment, la différence est calculée au prorata.</p><button class="btn p" data-a="upgrade">Changer de formule</button></section>`}
+function lockModal(f){modal(lockHtml(f)+'<div class="foot"><button class="btn" data-a="close">Fermer</button></div>',true)}
+function gate(f){if(hasF(f))return true;lockModal(f);return false}
 
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{
@@ -1020,13 +1032,14 @@ document.addEventListener('click',e=>{
   const D=()=>S.docs.find(x=>x.id===id);
   switch(a){
     case'close':close();break;
+    case'upgrade':if(ABO?.customer_id)busy(t,'Ouverture…',async()=>{const j=await apiPost('/api/portal');location.href=j.url});else{close();location.hash='#parametres';setTimeout(()=>document.getElementById('compte')?.scrollIntoView({behavior:'smooth'}),80)}break;
     case'per':PER=t.dataset.k;render();break;
     case'mail':sendModal(id);break;
     case'mailgo':mailGo(t.dataset.share==='1');break;
-    case'bulk':bulkModal(unsent());break;
+    case'bulk':if(gate('bulk'))bulkModal(unsent());break;
     case'bulkgo':bulkGo(t.dataset.ids.split(','),t);break;
     case'tplreset':ask('Revenir aux textes d’origine pour tous les modèles ?','Rétablir',()=>{S.modeles={};commit('Modèles rétablis')});break;
-    case'bank':bankImport();break;
+    case'bank':if(gate('banque'))bankImport();break;
     case'bankok':bankApply();break;
     case'subscribe':busy(t,'Redirection…',async()=>{const j=await apiPost('/api/checkout',{plan:t.dataset.k,periode:t.dataset.p});location.href=j.url});break;
     case'portal':busy(t,'Ouverture…',async()=>{const j=await apiPost('/api/portal');location.href=j.url});break;
@@ -1068,12 +1081,12 @@ document.addEventListener('click',e=>{
     case'pdfdoc':{if(!assetsNs){toast('Connectez-vous à votre compte pour classer des documents');break}const e=S.edl.find(x=>x.id===id),el=mb.querySelector('.rep');busy(t,'Classement…',async()=>{const b=await makePdf(el),r=await assetsNs.upload(b,{type:'application/pdf'}),l=lot(e.lotId);S.fichiers.push({id:uid(),assetId:r.id,nom:safeName(`Etat des lieux ${e.type==='entree'?'entree':'sortie'} lot ${l?.ref||''} ${fd(e.date)}`)+'.pdf',desc:cname(contact(e.locataireId)),cat:'État des lieux',immeubleId:l?.immeubleId||bSel,lotId:e.lotId,contactId:e.locataireId,type:r.contentType,size:r.sizeBytes,date:td()});save();toast('PDF classé dans les documents de l’immeuble')});break}
     case'askok':{const f=ask.fn;ask.fn=null;f&&f();break}
     case'cf':cFilter=t.dataset.k;render();break;
-    case'dt':dTab=t.dataset.k;render();break;
+    case'dt':if(t.dataset.k==='devis'&&!gate('devis'))break;dTab=t.dataset.k;render();break;
     case'df':dFilter=t.dataset.k;render();break;
     case'edbld':edBld(id);break;
     case'edlot':if(!S.immeubles.length){toast('Ajoutez d’abord un immeuble');break}edLot(id,t.dataset.b);break;
     case'edc':edC(id);break;
-    case'newdoc':if(!S.contacts.length){toast('Ajoutez d’abord un contact');break}edDoc(null,t.dataset.k);break;
+    case'newdoc':if(t.dataset.k==='devis'&&!gate('devis'))break;if(!S.contacts.length){toast('Ajoutez d’abord un contact');break}edDoc(null,t.dataset.k);break;
     case'eddoc':edDoc(id);break;
     case'view':viewDoc(id);break;
     case'pay':payDoc(id);break;
@@ -1115,7 +1128,7 @@ document.addEventListener('submit',e=>{
     save();render();viewDoc(d.id);toast('Document enregistré');return}
   if(k==='pay'){const d=S.docs.find(x=>x.id===id),m=+v.montant;if(!(m>0)){toast('Montant invalide');return}d.paiements.push({date:v.date||td(),montant:Math.round(m*100)/100});commit(solde(d)<=0?'Facture soldée':'Paiement partiel enregistré');return}
   if(k==='gen'){const m=v.m;let n=0;S.lots.filter(l=>l.locataireId).forEach(l=>{if(S.docs.some(d=>d.lotId===l.id&&d.periode===m))return;const ech=m+'-01'<td()?addD(td(),10):m+'-01';const d=rentDoc(l,m,td(),ech);d.no=nextNo('facture');S.docs.push(d);n++});
-    dTab='facture';dFilter='toutes';const nouv=S.docs.slice(-n);commit(n?`${n} facture${n>1?'s':''} de loyer créée${n>1?'s':''} pour ${ml(m)}`:'Tous les lots sont déjà facturés pour ce mois');if(n){location.hash='#factures';if(CFG().mailEnabled)setTimeout(()=>bulkModal(nouv),120)}return}
+    dTab='facture';dFilter='toutes';const nouv=S.docs.slice(-n);commit(n?`${n} facture${n>1?'s':''} de loyer créée${n>1?'s':''} pour ${ml(m)}`:'Tous les lots sont déjà facturés pour ce mois');if(n){location.hash='#factures';if(CFG().mailEnabled&&hasF('bulk'))setTimeout(()=>bulkModal(nouv),120)}return}
   if(k==='imp'){try{const o=JSON.parse(v.j);if(!o||!Array.isArray(o.docs)||!o.company)throw 0;S=norm(o);commit('Sauvegarde restaurée')}catch{toast('Texte de sauvegarde non reconnu')}return}
 });
 
@@ -1123,6 +1136,7 @@ document.addEventListener('submit',e=>{
 let sb=null,USER=null,ABO=null,READY=false,saving=false,again=false,tmr=null,retry=null;
 const PLANS={proprio:{nom:'Propriétaire',prix:'12.99',an:'129.90',max:5,txt:'Jusqu’à 5 logements'},gerant:{nom:'Gérant',prix:'29.99',an:'299.90',max:20,txt:'Jusqu’à 20 logements'},regie:{nom:'Régie',prix:'79.99',an:'799.90',max:100,txt:'Jusqu’à 100 logements'}};
 let PER='mois';
+const PLANF={proprio:['Factures QR, rappels et envoi par e-mail','États des lieux avec photos','Documents','Suivi des paiements'],gerant:['Tout Propriétaire, plus :','Décomptes de charges','Import bancaire automatique','Envoi groupé des loyers'],regie:['Tout Gérant, plus :','Devis','TVA sur les honoraires','Modèles d’e-mails personnalisés']};
 function save(){if(!READY||!USER)return;clearTimeout(tmr);setSync('pending');tmr=setTimeout(flush,800)}
 async function flush(){
   tmr=null;if(saving){again=true;return}saving=true;clearTimeout(retry);
@@ -1150,7 +1164,7 @@ async function apiPost(path,body){
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Service momentanément indisponible');return j;
 }
 async function loadAbo(){const{data}=await sb.from('abonnements').select('*').eq('user_id',USER.id).maybeSingle();ABO=data||null}
-function planCards(cur){return`<div class="chips" role="group" aria-label="Facturation"><button class="chip ${PER==='mois'?'on':''}" data-a="per" data-k="mois">Mensuel</button><button class="chip ${PER==='an'?'on':''}" data-a="per" data-k="an">Annuel · 2 mois offerts</button></div><div class="plans">${Object.entries(PLANS).map(([k,p])=>`<div class="plan ${cur===k?'cur':''}"><b>${p.nom}</b><div class="pr">CHF ${PER==='an'?p.an:p.prix}<small> / ${PER==='an'?'an':'mois'}</small></div>${PER==='an'?`<div class="muted" style="font-size:14px">soit CHF ${(p.an/12).toFixed(2)} par mois</div>`:''}<div class="muted">${p.txt}</div><ul><li>Factures QR et rappels</li><li>Charges et décomptes</li><li>États des lieux avec photos</li><li>Documents</li></ul>${cur===k?'<span class="tag ok">Votre formule</span>':`<button class="btn p" data-a="subscribe" data-k="${k}" data-p="${PER}">Choisir ${p.nom}</button>`}</div>`).join('')}</div><p class="muted" style="font-size:14px">Plus de 100 logements ? Écrivez-nous pour une offre. Toutes les fonctions sont incluses dans chaque formule, résiliable à tout moment.</p>`}
+function planCards(cur){return`<div class="chips" role="group" aria-label="Facturation"><button class="chip ${PER==='mois'?'on':''}" data-a="per" data-k="mois">Mensuel</button><button class="chip ${PER==='an'?'on':''}" data-a="per" data-k="an">Annuel · 2 mois offerts</button></div><div class="plans">${Object.entries(PLANS).map(([k,p])=>`<div class="plan ${cur===k?'cur':''}"><b>${p.nom}</b><div class="pr">CHF ${PER==='an'?p.an:p.prix}<small> / ${PER==='an'?'an':'mois'}</small></div>${PER==='an'?`<div class="muted" style="font-size:14px">soit CHF ${(p.an/12).toFixed(2)} par mois</div>`:''}<div class="muted">${p.txt}</div><ul>${PLANF[k].map(x=>`<li>${x}</li>`).join('')}</ul>${cur===k?'<span class="tag ok">Votre formule</span>':`<button class="btn p" data-a="subscribe" data-k="${k}" data-p="${PER}">Choisir ${p.nom}</button>`}</div>`).join('')}</div><p class="muted" style="font-size:14px">Plus de 100 logements ? Écrivez-nous pour une offre. Changement de formule et résiliation à tout moment.</p>`}
 V.paywall=()=>({t:'Votre essai gratuit est terminé',sub:'Vos données sont conservées. Choisissez une formule pour continuer.',act:'',html:`<section class="card">${planCards()}</section>`});
 function compteHtml(){const ac=access();
   return`<section class="card" id="compte"><div class="hd"><h2>Compte et abonnement</h2></div>
