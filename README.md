@@ -99,6 +99,23 @@ Sans cela, Supabase n’envoie que quelques e-mails par heure.
 Vous pouvez aussi traduire les e-mails (confirmation, mot de passe oublié) en français dans
 **Authentication → Email Templates**.
 
+## Étape 6 bis – Envoi des factures par e-mail (Resend)
+
+Sans ce réglage, le bouton « Envoyer par e-mail » ouvre la messagerie de l’utilisateur avec le texte et le PDF.
+Avec ce réglage, les e-mails partent directement depuis Gério, y compris l’envoi groupé des loyers du mois.
+
+1. Créez un compte gratuit sur **resend.com**.
+2. **Domains → Add Domain** → `gerio.ch`. Resend affiche 3 ou 4 lignes DNS : ajoutez-les chez votre fournisseur
+   de domaine (zone DNS), puis cliquez **Verify** (quelques minutes).
+3. **API Keys → Create API Key** (permission « Sending access »). Copiez la clé `re_…`.
+4. Dans Vercel → **Settings → Environment Variables**, ajoutez :
+   - `RESEND_API_KEY` = `re_…`
+   - `MAIL_FROM` = `factures@gerio.ch` (n’importe quelle adresse de votre domaine vérifié)
+5. **Redeploy**.
+
+Les e-mails partent au nom de la régie de l’utilisateur (« Régie Exemple Sàrl <factures@gerio.ch> »)
+et les réponses arrivent à l’adresse e-mail saisie dans ses Paramètres.
+
 ## Étape 7 – Brancher votre nom de domaine
 
 1. Vercel : **Settings → Domains** → ajoutez `gerio.ch` (et `www.gerio.ch`).
