@@ -1134,7 +1134,7 @@ document.addEventListener('submit',e=>{
 
 /* ---------- compte, base de données (Supabase) et abonnement ---------- */
 let sb=null,USER=null,ABO=null,READY=false,saving=false,again=false,tmr=null,retry=null;
-const PLANS={proprio:{nom:'Propriétaire',prix:'12.99',an:'129.90',max:5,txt:'Jusqu’à 5 logements'},gerant:{nom:'Gérant',prix:'29.99',an:'299.90',max:20,txt:'Jusqu’à 20 logements'},regie:{nom:'Régie',prix:'79.99',an:'799.90',max:100,txt:'Jusqu’à 100 logements'}};
+const PLANS={proprio:{nom:'Propriétaire',prix:'12.90',an:'129.00',max:5,txt:'Jusqu’à 5 logements'},gerant:{nom:'Gérant',prix:'29.90',an:'299.00',max:20,txt:'Jusqu’à 20 logements'},regie:{nom:'Régie',prix:'79.90',an:'799.00',max:100,txt:'Jusqu’à 100 logements'}};
 let PER='mois';
 const PLANF={proprio:['Factures QR, rappels et envoi par e-mail','États des lieux avec photos','Documents','Suivi des paiements'],gerant:['Tout Propriétaire, plus :','Décomptes de charges','Import bancaire automatique','Envoi groupé des loyers'],regie:['Tout Gérant, plus :','Devis','TVA sur les honoraires','Modèles d’e-mails personnalisés']};
 function save(){if(!READY||!USER)return;clearTimeout(tmr);setSync('pending');tmr=setTimeout(flush,800)}

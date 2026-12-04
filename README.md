@@ -45,11 +45,11 @@ Restez en **mode test** (interrupteur « Test mode ») tant que tout n’est pas
 
 1. Créez un compte sur **stripe.com** au nom de votre entreprise.
 2. **Catalogue de produits → Ajouter un produit** :
-   - « Gério Propriétaire » – prix **récurrent mensuel**, **CHF 12.99**. Copiez l’identifiant du prix (`price_…`) → `STRIPE_PRICE_PROPRIO`
-   - « Gério Gérant » – prix **récurrent mensuel**, **CHF 29.99** → `STRIPE_PRICE_GERANT`
-   - « Gério Régie » – prix **récurrent mensuel**, **CHF 79.99** → `STRIPE_PRICE_REGIE`
+   - « Gério Propriétaire » – prix **récurrent mensuel**, **CHF 12.90**. Copiez l’identifiant du prix (`price_…`) → `STRIPE_PRICE_PROPRIO`
+   - « Gério Gérant » – prix **récurrent mensuel**, **CHF 29.90** → `STRIPE_PRICE_GERANT`
+   - « Gério Régie » – prix **récurrent mensuel**, **CHF 79.90** → `STRIPE_PRICE_REGIE`
    - Paiement annuel (facultatif) : dans chaque produit, **Ajouter un autre prix** récurrent **annuel** :
-     CHF 129.90 → `STRIPE_PRICE_PROPRIO_AN`, CHF 299.90 → `STRIPE_PRICE_GERANT_AN`, CHF 799.90 → `STRIPE_PRICE_REGIE_AN`
+     CHF 129.00 → `STRIPE_PRICE_PROPRIO_AN`, CHF 299.00 → `STRIPE_PRICE_GERANT_AN`, CHF 799.00 → `STRIPE_PRICE_REGIE_AN`
 3. **Développeurs → Clés API** : copiez la **clé secrète** (`sk_test_…`) → `STRIPE_SECRET_KEY`
 4. **Paramètres → Billing → Portail client** : activez-le, puis dans **Abonnements → Changer de formule**,
    autorisez le passage entre les 3 produits (Propriétaire, Gérant, Régie) avec leurs prix mensuels et annuels.
