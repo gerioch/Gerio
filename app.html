@@ -268,6 +268,32 @@ details.adv .fg{margin-top:8px}
 
 <style>.bk{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}.bk input{width:20px;height:20px;flex:none;margin-top:2px}</style>
 <style>.lockc{text-align:center;padding:36px 20px}.lockc>svg{width:34px;height:34px;color:var(--g2);margin-bottom:10px}.lockc h2{font-size:22px;max-width:520px;margin:0 auto 8px}.lockc p{max-width:480px;margin:0 auto 18px}</style>
+<style>
+.adt td{vertical-align:top}.adt .ai{width:100%;min-width:96px;min-height:38px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:15px;margin-bottom:4px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+#view.anim>*{animation:fadeUp .45s cubic-bezier(.2,.7,.2,1) both}
+#view.anim>*:nth-child(2){animation-delay:.05s}#view.anim>*:nth-child(3){animation-delay:.1s}#view.anim>*:nth-child(4){animation-delay:.15s}#view.anim>*:nth-child(n+5){animation-delay:.2s}
+#view.anim .kpis>.kpi{animation:fadeUp .45s cubic-bezier(.2,.7,.2,1) both}#view.anim .kpis>.kpi:nth-child(2){animation-delay:.06s}#view.anim .kpis>.kpi:nth-child(3){animation-delay:.12s}#view.anim .kpis>.kpi:nth-child(4){animation-delay:.18s}
+#view.anim .bar i{transform-origin:bottom;animation:grow .8s cubic-bezier(.2,.7,.2,1) both}#view.anim .bar:nth-child(2) i{animation-delay:.06s}#view.anim .bar:nth-child(3) i{animation-delay:.12s}#view.anim .bar:nth-child(4) i{animation-delay:.18s}#view.anim .bar:nth-child(5) i{animation-delay:.24s}#view.anim .bar:nth-child(6) i{animation-delay:.3s}
+#view.anim .bc{animation:fadeUp .45s both}#view.anim .bc:nth-child(2){animation-delay:.07s}#view.anim .bc:nth-child(3){animation-delay:.14s}
+.mo:not([hidden]){animation:fade .18s ease both}.mo:not([hidden]) .mbox{animation:pop .25s cubic-bezier(.2,.7,.2,1) both}
+.auth:not([hidden]) .abox{animation:pop .4s cubic-bezier(.2,.7,.2,1) both}
+.toast{animation:pop .25s ease both}
+.btn{transition:transform .15s,box-shadow .2s,background .2s,border-color .2s}.btn:active{transform:scale(.97)}
+.btn.p:hover{box-shadow:0 6px 18px #2a5bd740}
+.card,.kpi{transition:box-shadow .25s,border-color .25s}.bc:hover,.kpi:hover{box-shadow:0 10px 28px #0b1f4d12}
+.bc{transition:transform .25s,box-shadow .25s,border-color .25s}.bc:hover{transform:translateY(-3px)}
+tr.row td{transition:background .15s}
+.nav a{transition:background .2s,color .2s}
+.chip{transition:background .2s,color .2s,border-color .2s}
+.prog i{transition:width .8s cubic-bezier(.2,.7,.2,1)}
+.tabs button{transition:color .2s,border-color .2s}
+.todo li:not(.ok) button:hover .go{transform:translateX(4px)}.todo .go{transition:transform .2s}
+.optc{transition:border-color .2s,transform .2s,box-shadow .2s}.optc:hover{transform:translateY(-3px);box-shadow:0 12px 30px #0b1f4d14}
+</style>
 <div class="mo" id="mo" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -325,7 +351,7 @@ function tplPieces(l){
 
 /* ---------- données ---------- */
 const blank=()=>({company:{nom:'',rue:'',no:'',npa:'',localite:'',iban:'',tvaNo:'',email:'',tel:'',taux:8.1,frais:[0,20,30],delai:10},immeubles:[],lots:[],contacts:[],docs:[],frais:[],decomptes:[],edl:[],fichiers:[],seq:{F:0,D:0},demo:false,profil:'',setup:{hide:false},banque:{ids:[]}});
-function norm(s){if(!s||typeof s!=='object')return demo();if(s.demo&&!Array.isArray(s.edl))return demo();const b=blank();s={...b,...s};s.company={...b.company,...(s.company||{})};['immeubles','lots','contacts','docs','frais','decomptes','edl','fichiers'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});if(!s.setup||typeof s.setup!=='object')s.setup={hide:false};if(!s.banque||!Array.isArray(s.banque.ids))s.banque={ids:[]};if(!s.profil&&(s.immeubles.length||s.demo))s.profil='regie';return s}
+function norm(s){if(!s||typeof s!=='object')return demo();if(s.demo&&!Array.isArray(s.edl))return demo();const b=blank();s={...b,...s};s.company={...b.company,...(s.company||{})};['immeubles','lots','contacts','docs','frais','decomptes','edl','fichiers'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});if(!s.setup||typeof s.setup!=='object')s.setup={hide:false};if(!s.banque||!Array.isArray(s.banque.ids))s.banque={ids:[]};{const t=iso(new Date());s.lots.forEach(l=>{if(l.adapt&&l.adapt.date<=t){l.loyer=+l.adapt.loyer;delete l.adapt}})}if(!s.profil&&(s.immeubles.length||s.demo))s.profil='regie';return s}
 function demo(){
   const s=blank(),today=td();s.demo=true;s.profil='regie';let seed=7;const rnd=n=>{seed=(seed*9301+49297)%233280;return Math.floor(seed/233280*n)};
   s.company={nom:'Régie Exemple Sàrl',rue:'Rue du Centre',no:'12',npa:'1618',localite:'Châtel-Saint-Denis',iban:'CH93 0076 2011 6238 5295 7',tvaNo:'CHE-123.456.789 TVA',email:'info@regie-exemple.ch',tel:'021 000 00 00',taux:8.1,frais:[0,20,30],delai:10};
@@ -363,7 +389,7 @@ function demo(){
   docs.forEach(d=>{const k=d.kind==='devis'?'D':'F';s.seq[k]++;d.no=k+'-'+d.date.slice(0,4)+'-'+String(s.seq[k]).padStart(3,'0')});
   s.docs=docs;return s;
 }
-function rentDoc(l,m,date,ech){return{id:uid(),kind:'facture',contactId:l.locataireId,lotId:l.id,periode:m,date,echeance:ech,tva:false,statut:'envoyee',lignes:[{desc:'Loyer net '+ml(m)+' – lot '+l.ref,qte:1,prix:+l.loyer||0},...(+l.charges?[{desc:'Acompte de charges',qte:1,prix:+l.charges}]:[])],notes:'',paiements:[],rappels:[]}}
+function rentDoc(l,m,date,ech){const lo=typeof loyerAt==='function'?loyerAt(l,m):+l.loyer||0;return{id:uid(),kind:'facture',contactId:l.locataireId,lotId:l.id,periode:m,date,echeance:ech,tva:false,statut:'envoyee',lignes:[{desc:'Loyer net '+ml(m)+' – lot '+l.ref,qte:1,prix:lo},...(+l.charges?[{desc:'Acompte de charges',qte:1,prix:+l.charges}]:[])],notes:'',paiements:[],rappels:[]}}
 
 let S=blank();
 /* ---------- calculs ---------- */
@@ -434,7 +460,7 @@ V.immeubles=()=>{
     return`<section class="card bc" data-a="openb" data-id="${b.id}" tabindex="0"><h2>${esc(b.nom)}</h2><div class="muted">${esc(b.rue)} ${esc(b.no)}, ${esc(b.npa)} ${esc(b.localite)}</div><dl><dt>Lots</dt><dd>${ls.length} · ${occ.length} loués</dd><dt>État locatif</dt><dd>${chf(et)} / mois</dd><dt>Impayés</dt><dd>${imp?`<span style="color:var(--bad)">${chf(imp)}</span>`:'—'}</dd><dt>États des lieux</dt><dd>${ne}</dd></dl></section>`}).join('')}</div>`
    :`<div class="card empty"><b>Aucun immeuble</b>Commencez par ajouter un immeuble, puis ses lots.<br><br><button class="btn p" data-a="edbld">${svg('plus')}Ajouter un immeuble</button></div>`};
   const ls=lotsOf(b.id),et=ls.filter(l=>l.locataireId).reduce((a,l)=>a+(+l.loyer||0)+(+l.charges||0),0);
-  const act={lots:`<button class="btn" data-a="edbld" data-id="${b.id}">Modifier</button><button class="btn p" data-a="edlot" data-b="${b.id}">${svg('plus')}Lot</button>`,frais:`<button class="btn p" data-a="edfrais">${svg('plus')}Dépense</button>`,decompte:'',edl:`<button class="btn" data-a="edlnew" data-t="sortie">État de sortie</button><button class="btn p" data-a="edlnew" data-t="entree">${svg('plus')}État d’entrée</button>`,docs:`<button class="btn p" data-a="addfic">${svg('plus')}Document</button>`}[bTab];
+  const act={lots:`<button class="btn" data-a="edbld" data-id="${b.id}">Modifier</button><button class="btn" data-a="adapt" data-id="${b.id}">Adapter les loyers</button><button class="btn p" data-a="edlot" data-b="${b.id}">${svg('plus')}Lot</button>`,frais:`<button class="btn p" data-a="edfrais">${svg('plus')}Dépense</button>`,decompte:'',edl:`<button class="btn" data-a="edlnew" data-t="sortie">État de sortie</button><button class="btn p" data-a="edlnew" data-t="entree">${svg('plus')}État d’entrée</button>`,docs:`<button class="btn p" data-a="addfic">${svg('plus')}Document</button>`}[bTab];
   const tabs=[['lots','Lots et locataires'],['frais','Charges et frais'],['decompte','Décompte de charges'],['edl','États des lieux'],['docs','Documents']];
   return{t:esc(b.nom),sub:`<button class="back" data-a="backb">← Tous les immeubles</button><br>${esc(b.rue)} ${esc(b.no)}, ${esc(b.npa)} ${esc(b.localite)} · état locatif ${chf(et)} / mois`,act,
    html:`<div class="tabs" role="tablist">${tabs.map(([k,v])=>`<button role="tab" aria-selected="${bTab===k}" class="${bTab===k?'on':''}" data-a="btab" data-k="${k}">${v}</button>`).join('')}</div>${T_[bTab](b,ls)}`};
@@ -442,7 +468,7 @@ V.immeubles=()=>{
 const perHtml=()=>`<div class="per"><label>Du<input type="date" id="pdu" value="${pDu}"></label><label>Au<input type="date" id="pau" value="${pAu}"></label>${bTab==='decompte'?`<label>Clé de répartition<select id="pcle">${opts([['surface','Surface (m²)'],['pieces','Nombre de pièces'],['egal','Parts égales']],pCle)}</select></label>`:''}</div>`;
 const T_={};
 T_.lots=(b,ls)=>`${hint('Touchez un logement pour modifier son loyer ou lui attribuer un locataire. Nouveau locataire ? Ajoutez-le d’abord dans Contacts.')}<section class="card">${ls.length?`<table class="stack"><thead><tr><th>Lot</th><th>Type</th><th class="num">Surface</th><th>Locataire</th><th class="num">Loyer net</th><th class="num">Charges</th><th class="num">Total</th><th>Dernier loyer</th></tr></thead><tbody>${ls.map(l=>{const last=factures().filter(d=>d.lotId===l.id&&d.periode).sort((a,b)=>a.date<b.date?1:-1)[0],c=contact(l.locataireId);
-  return`<tr class="row" data-a="edlot" data-id="${l.id}"><td><b>${esc(l.ref)}</b></td><td>${esc(l.type)}${+l.pieces?' '+esc(l.pieces)+' p.':''}</td><td class="num">${+l.surface?esc(l.surface)+' m²':'—'}</td><td>${c?esc(cname(c))+(c.tel?`<br><span class="muted">${esc(c.tel)}</span>`:''):'<span class="tag">Vacant</span>'}</td><td class="num">${chf(l.loyer,false)}</td><td class="num">${chf(l.charges,false)}</td><td class="num"><b>${chf((+l.loyer||0)+(+l.charges||0),false)}</b></td><td>${last?tag(st(last)):''}</td></tr>`}).join('')}</tbody></table>`:`<div class="empty"><b>Aucun lot</b>Ajoutez appartements, commerces ou places de parc.</div>`}</section>`;
+  return`<tr class="row" data-a="edlot" data-id="${l.id}"><td><b>${esc(l.ref)}</b></td><td>${esc(l.type)}${+l.pieces?' '+esc(l.pieces)+' p.':''}</td><td class="num">${+l.surface?esc(l.surface)+' m²':'—'}</td><td>${c?esc(cname(c))+(c.tel?`<br><span class="muted">${esc(c.tel)}</span>`:''):'<span class="tag">Vacant</span>'}</td><td class="num">${chf(l.loyer,false)}${l.adapt&&l.adapt.date>td()?`<br><span class="tag info">${chf(l.adapt.loyer,false)} dès le ${fd(l.adapt.date)}</span>`:''}</td><td class="num">${chf(l.charges,false)}</td><td class="num"><b>${chf((+l.loyer||0)+(+l.charges||0),false)}</b></td><td>${last?tag(st(last)):''}</td></tr>`}).join('')}</tbody></table>`:`<div class="empty"><b>Aucun lot</b>Ajoutez appartements, commerces ou places de parc.</div>`}</section>`;
 T_.frais=(b)=>{
   const F=S.frais.filter(f=>f.immeubleId===b.id&&f.date>=pDu&&f.date<=pAu).sort((x,y)=>x.date<y.date?1:-1);
   const enc=factures().filter(d=>inB(d,b.id)).flatMap(d=>d.paiements||[]).filter(p=>p.date>=pDu&&p.date<=pAu).reduce((a,p)=>a+ +p.montant,0);
@@ -535,6 +561,7 @@ function render(){
   $('#ttl').textContent=v.t;$('#sub').innerHTML=v.sub;
   $('#acts').innerHTML=v.act+(r!=='parametres'?`<a class="btn gear" href="#parametres" aria-label="Paramètres">${svg('cog')}</a>`:'');
   $('#view').innerHTML=v.html;
+  if(typeof animView==='function')animView();
   [['pdu',x=>pDu=x],['pau',x=>pAu=x],['pcle',x=>pCle=x]].forEach(([i,f])=>{const el=document.getElementById(i);if(el)el.onchange=()=>{if(el.value){f(el.value);render()}}});
   document.querySelectorAll('.bc').forEach(c=>c.onkeydown=e=>{if(e.key==='Enter')c.click()});
   const q=$('#cq');if(q)q.oninput=()=>{cQuery=q.value;const p=q.selectionStart;render();const n=$('#cq');n.focus();n.setSelectionRange(p,p)};
@@ -543,7 +570,7 @@ addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
 const mo=$('#mo'),mb=$('#mbox');
 function modal(html,sm){mb.className='mbox'+(sm?' sm':'');mb.innerHTML=html;mo.hidden=false;const f=mb.querySelector('input,select,button');f&&f.focus()}
-const close=()=>{mo.hidden=true;mb.innerHTML='';EDL=null};
+const close=()=>{mo.hidden=true;mb.innerHTML='';EDL=null;if(typeof ADP!=='undefined')ADP=null};
 mo.addEventListener('click',e=>{if(e.target===mo&&!EDL)close()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!mo.hidden&&!EDL)close()});
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>{el.style.opacity=0;setTimeout(()=>el.hidden=true,300)},2600)}
@@ -1025,7 +1052,7 @@ function modelesHtml(){if(!hasF('modeles'))return`<section class="card"><div cla
   <div class="foot"><button type="button" class="btn" data-a="tplreset">Revenir aux textes d’origine</button><button class="btn p">Enregistrer les modèles</button></div></form></details></section>`}
 
 /* ---------- fonctions selon la formule ---------- */
-const FEAT={decompte:{lvl:2,l:'Les décomptes de charges'},banque:{lvl:2,l:'L’import bancaire automatique'},bulk:{lvl:2,l:'L’envoi groupé des factures'},devis:{lvl:3,l:'Les devis'},tva:{lvl:3,l:'La TVA sur les factures'},modeles:{lvl:3,l:'Les modèles d’e-mails personnalisés'}};
+const FEAT={adapt:{lvl:2,l:'L’adaptation des loyers'},decompte:{lvl:2,l:'Les décomptes de charges'},banque:{lvl:2,l:'L’import bancaire automatique'},bulk:{lvl:2,l:'L’envoi groupé des factures'},devis:{lvl:3,l:'Les devis'},tva:{lvl:3,l:'La TVA sur les factures'},modeles:{lvl:3,l:'Les modèles d’e-mails personnalisés'}};
 const LVL={proprio:1,gerant:2,regie:3},LVLN={2:'Gérant',3:'Régie'};
 function hasF(f){const ac=access();if(!ac.paid)return true;return(LVL[ac.plan]||1)>=FEAT[f].lvl}
 const trialTag=f=>{const ac=access();return!ac.paid?hint(`${FEAT[f].l} ${FEAT[f].l.startsWith('Les')?'sont inclus':'est incluse'} dans votre essai, puis dans la formule ${LVLN[FEAT[f].lvl]}${FEAT[f].lvl<3?' et Régie':''}.`):''};
@@ -1083,13 +1110,104 @@ async function exportXls(du,au,bid,btn){
   });
 }
 
+/* ---------- adaptation des loyers (art. 13 et 16 OBLF) ---------- */
+// Valeurs publiées : taux de référence 1,25 % (OFL, 1.9.2026) ; IPC octobre 2026 = 101,7 (base déc. 2025 = 100).
+const REF_TAUX=1.25,REF_TAUX_DATE='1er septembre 2026',IPC_NOW=101.7,IPC_NOW_LBL='octobre 2026',IPC_OLD_DEC25=106.9;
+const ipcNew=(v,base)=>base==='2020'?(+v)*100/IPC_OLD_DEC25:+v;
+function tauxPct(from,to){
+  from=+from;to=+to;if(!from||!to||from===to)return 0;let p=0,r=from;
+  const step=x=>x<5?3:x<6?2.5:2;
+  if(to>from){while(r<to-1e-9){p+=step(r);r+=0.25}}
+  else{while(r>to+1e-9){r-=0.25;const s=step(r)/100;p-=(1-1/(1+s))*100}}
+  return Math.round(p*100)/100;
+}
+function adaptCalc(l,P){
+  const b=l.base||{},t=tauxPct(b.taux,P.taux);
+  const i0=b.ipc?ipcNew(b.ipc,b.ipcBase):0,i1=+P.ipc||0,ipcP=i0&&i1?Math.round(((i1-i0)/i0*100*0.4)*100)/100:0;
+  const yrs=b.date&&P.date?Math.max(0,(parse(P.date)-parse(b.date))/(365.25*864e5)):0,cP=Math.round((+P.couts||0)*yrs*100)/100;
+  const tot=Math.round((t+ipcP+cP)*100)/100,nouveau=r05((+l.loyer||0)*(1+tot/100));
+  return{t,ipcP,cP,tot,nouveau,diff:Math.round((nouveau-(+l.loyer||0))*100)/100,ok:!!(b.taux||b.ipc)};
+}
+const loyerAt=(l,m)=>l.adapt&&(m+'-01')>=l.adapt.date?+l.adapt.loyer:+l.loyer||0;
+let ADP=null;
+function adaptModal(bid){
+  const nextQ=()=>{const d=new Date();d.setMonth(d.getMonth()+4,1);const m=d.getMonth();const q=[0,3,6,9].find(x=>x>=m);d.setMonth(q===undefined?12:q,1);return iso(d)};
+  ADP={bid,taux:REF_TAUX,ipc:IPC_NOW,couts:0,date:nextQ()};adaptRender();
+}
+const sg=x=>(x>=0?'+':'')+x;
+function adCells(l,c){return`<td class="num c1">${c.ok?`<span class="muted">${sg(c.t)} / ${sg(c.ipcP)} / ${sg(c.cP)}</span><br><b>${sg(c.tot)} %</b>`:'<span class="muted">bases à compléter</span>'}</td><td class="num c2">${c.ok?`<b>${chf(c.nouveau,false)}</b><br><span style="color:${c.diff>0?'var(--bad)':c.diff<0?'var(--ok)':'inherit'}">${c.diff>0?'+':''}${chf(c.diff,false)}</span>`:''}</td><td class="c3">${c.ok&&c.diff?`<button class="btn s" data-a="adlet" data-id="${l.id}">Lettre</button>`:''}</td>`}
+function adaptUpdate(){
+  adaptUpdate.t=null;adaptReadBases();let n=0;
+  mb.querySelectorAll('tr[data-l]').forEach(tr=>{const l=lot(tr.dataset.l),c=adaptCalc(l,ADP);if(c.ok&&c.diff)n++;tr.querySelectorAll('.c1,.c2,.c3').forEach(x=>x.remove());tr.insertAdjacentHTML('beforeend',adCells(l,c))});
+  const b=mb.querySelector('[data-a=adapply]');if(b){b.disabled=!n;b.textContent=`Appliquer ${n} loyer${n>1?'s':''} dès le ${fd(ADP.date)}`}
+}
+function adaptRender(){
+  const P=ADP,ls=lotsOf(P.bid).filter(l=>l.locataireId),b=imm(P.bid);
+  const rows=ls.map(l=>{const c=adaptCalc(l,P),B=l.base||{};return`<tr data-l="${l.id}"><td><b>${esc(l.ref)}</b><br><span class="muted">${esc(cname(contact(l.locataireId)))}</span></td>
+   <td><input class="ai" data-b="taux" type="number" step="0.25" value="${esc(B.taux??'')}" placeholder="ex. 1.50" aria-label="Taux de base"></td>
+   <td><input class="ai" data-b="ipc" type="number" step="0.1" value="${esc(B.ipc??'')}" placeholder="ex. 106.2" aria-label="IPC de base"><select class="ai" data-b="ipcBase" aria-label="Base de l’indice"><option value="2025" ${B.ipcBase!=='2020'?'selected':''}>déc. 2025</option><option value="2020" ${B.ipcBase==='2020'?'selected':''}>déc. 2020</option></select></td>
+   <td><input class="ai" data-b="date" type="date" value="${esc(B.date??'')}" aria-label="Date de la dernière fixation"></td>
+   <td class="num">${chf(l.loyer,false)}</td>${adCells(l,c)}</tr>`}).join('');
+  const n=ls.filter(l=>{const c=adaptCalc(l,P);return c.ok&&c.diff}).length;
+  modal(`<h2>Adapter les loyers · ${esc(b.nom)}</h2>
+  <p class="muted">Calcul selon l’ordonnance sur le bail (art. 13 et 16 OBLF) : variation du taux hypothécaire de référence, 40 % du renchérissement (IPC) et hausse générale des coûts. Indiquez pour chaque logement les bases du loyer actuel (elles figurent dans le bail ou la dernière notification).</p>
+  <div class="fg" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+   <label class="f"><span>Taux de référence actuel (%)</span><input id="ad_taux" type="number" step="0.25" value="${P.taux}"></label>
+   <label class="f"><span>IPC actuel (base déc. 2025 = 100)</span><input id="ad_ipc" type="number" step="0.1" value="${P.ipc}"></label>
+   <label class="f"><span>Hausse des coûts (% par an)</span><input id="ad_couts" type="number" step="0.1" min="0" value="${P.couts}"></label>
+   <label class="f"><span>Date d’effet</span><input id="ad_date" type="date" value="${P.date}"></label></div>
+  <p class="muted" style="font-size:14px;margin:8px 0 0">Valeurs préremplies : taux de référence ${String(REF_TAUX).replace('.',',')} % (publié le ${REF_TAUX_DATE}) et IPC ${String(IPC_NOW).replace('.',',')} points (${IPC_NOW_LBL}). Vérifiez les dernières valeurs sur bwo.admin.ch et bfs.admin.ch. Hausse des coûts : souvent entre 0,5 et 1 % par an selon la pratique cantonale ; laissez 0 si vous ne la faites pas valoir.</p>
+  <div class="scroll" style="margin-top:14px"><table class="adt"><thead><tr><th>Logement</th><th>Taux de base</th><th>IPC de base (base)</th><th>Dernière fixation</th><th class="num">Loyer net</th><th class="num">Taux / IPC / coûts</th><th class="num">Nouveau loyer</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="8" class="muted">Aucun logement loué dans cet immeuble.</td></tr>'}</tbody></table></div>
+  <div class="prap" style="margin-top:14px;background:var(--acc);border-color:var(--line);color:var(--ink)"><b>Important :</b> une hausse de loyer doit être notifiée sur la <b>formule officielle agréée par le canton</b> (art. 269d CO), au moins 10 jours avant le début du délai de résiliation, pour la prochaine échéance contractuelle. Les baux indexés ou échelonnés suivent leurs propres règles. Ce calcul est indicatif.</div>
+  <div class="foot"><button class="btn l" data-a="adsave">Enregistrer les bases</button><button class="btn" data-a="close">Fermer</button><button class="btn p" data-a="adapply" ${n?'':'disabled'}>Appliquer ${n} loyer${n>1?'s':''} dès le ${fd(P.date)}</button></div>`);
+  mb.className='mbox lg';
+}
+function adaptReadBases(){mb.querySelectorAll('tr[data-l]').forEach(tr=>{const l=lot(tr.dataset.l);if(!l)return;const B=l.base={...(l.base||{})};tr.querySelectorAll('[data-b]').forEach(i=>{const k=i.dataset.b,v=i.value.trim();if(k==='ipcBase')B[k]=v;else if(k==='date')B[k]=v;else B[k]=v===''?'':+v})})}
+function adaptLetter(lid){
+  const l=lot(lid),P=ADP,c=adaptCalc(l,P),b=imm(l.immeubleId),k=contact(l.locataireId),C=S.company,B=l.base||{},hausse=c.diff>0;
+  const pc=x=>(x>=0?'+':'')+String(x).replace('.',',')+' %';
+  modal(`<div class="rep"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:26px"><div><b>${esc(C.nom)}</b><br>${esc(C.rue)} ${esc(C.no)}, ${esc(C.npa)} ${esc(C.localite)}<br>${esc(C.tel)}</div><div>${k?`${esc(cname(k))}<br>${esc(k.rue)} ${esc(k.no)}<br>${esc(k.npa)} ${esc(k.localite)}`:''}</div></div>
+  <p style="text-align:right">${esc(C.localite)}, le ${fd(td())}</p>
+  <h3>${hausse?'Adaptation':'Réduction'} de votre loyer</h3><p><b>${esc(b.nom)}, ${esc(b.rue)} ${esc(b.no)}, ${esc(b.npa)} ${esc(b.localite)} · ${esc(l.type)} ${esc(l.ref)}</b></p>
+  <p>Madame, Monsieur,</p>
+  <p>Nous vous informons que votre loyer net sera ${hausse?'adapté':'réduit'} à partir du <b>${fd(P.date)}</b>, pour les motifs suivants :</p>
+  <table><tbody>
+   ${B.taux?`<tr><td>Taux hypothécaire de référence : de ${String(B.taux).replace('.',',')} % à ${String(P.taux).replace('.',',')} %</td><td class="num">${pc(c.t)}</td></tr>`:''}
+   ${B.ipc?`<tr><td>Renchérissement, 40 % de l’IPC : de ${esc(B.ipc)} (base ${B.ipcBase==='2020'?'déc. 2020':'déc. 2025'}) à ${esc(P.ipc)} (base déc. 2025)</td><td class="num">${pc(c.ipcP)}</td></tr>`:''}
+   ${c.cP?`<tr><td>Hausse générale des coûts depuis le ${fd(B.date)}</td><td class="num">${pc(c.cP)}</td></tr>`:''}
+   <tr><td><b>Variation totale</b></td><td class="num"><b>${pc(c.tot)}</b></td></tr></tbody></table>
+  <table style="margin-top:14px"><tbody><tr><td>Loyer net actuel</td><td class="num">${chf(l.loyer)}</td></tr><tr><td><b>Nouveau loyer net</b></td><td class="num"><b>${chf(c.nouveau)}</b></td></tr><tr><td>Acompte de charges (inchangé)</td><td class="num">${chf(l.charges)}</td></tr><tr><td><b>Nouveau total mensuel</b></td><td class="num"><b>${chf(c.nouveau+(+l.charges||0))}</b></td></tr></tbody></table>
+  ${hausse?'<p style="margin-top:16px">La notification officielle de cette adaptation vous parvient sur la formule agréée par le canton, conformément à l’art. 269d du Code des obligations. Elle mentionne vos droits et le délai de contestation.</p>':'<p style="margin-top:16px">Les autres clauses de votre bail restent inchangées.</p>'}
+  <p>Nous restons à votre disposition pour toute question et vous adressons nos meilleures salutations.</p><p style="margin-top:28px">${esc(C.nom)}</p></div>
+  <div class="foot"><button class="btn" data-a="adback">Retour au calcul</button><button class="btn p" data-a="pdf" data-s=".rep" data-n="${esc('Adaptation loyer '+l.ref+' '+fd(P.date))}">PDF</button></div>`);
+  mb.className='mbox lg';
+}
+mb.addEventListener('input',e=>{if(!ADP)return;const id=e.target.id;if(['ad_taux','ad_ipc','ad_couts','ad_date'].includes(id))ADP[id.slice(3)]=e.target.value;if(id.startsWith('ad_')||e.target.classList.contains('ai')){clearTimeout(adaptUpdate.t);adaptUpdate.t=setTimeout(adaptUpdate,250)}});
+mb.addEventListener('change',e=>{if(ADP&&adaptUpdate.t&&(e.target.classList.contains('ai')||e.target.id.startsWith('ad_'))){clearTimeout(adaptUpdate.t);adaptUpdate()}});
+
+/* ---------- animations ---------- */
+let LASTKEY='';
+function animView(){
+  const key=[route(),bSel,bTab,dTab,dFilter,cFilter].join('|');if(key===LASTKEY)return;LASTKEY=key;
+  const v=$('#view');v.classList.remove('anim');void v.offsetWidth;v.classList.add('anim');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  v.querySelectorAll('.kpi b').forEach(el=>{const txt=el.textContent,m=txt.match(/^(CHF )?([\d’]+)(\.\d+)?( %)?$/);if(!m)return;const to=+m[2].replace(/’/g,''),t0=performance.now(),dur=700;
+    const f=n=>(m[1]||'')+String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'’')+(m[3]?m[3]:'')+(m[4]||'');
+    const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=k<1?f(to*e):txt;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
+}
+
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
   if(t.tagName==='A'&&a==='view')e.preventDefault();
   const D=()=>S.docs.find(x=>x.id===id);
   switch(a){
-    case'close':close();break;
+    case'close':close();ADP=null;break;
+    case'adapt':if(gate('adapt'))adaptModal(id);break;
+    case'adsave':adaptReadBases();save();toast('Bases enregistrées');break;
+    case'adlet':adaptReadBases();adaptLetter(id);break;
+    case'adback':adaptRender();break;
+    case'adapply':{adaptReadBases();const P=ADP;let n=0;lotsOf(P.bid).filter(l=>l.locataireId).forEach(l=>{const c=adaptCalc(l,P);if(!c.ok||!c.diff)return;l.adapt={loyer:c.nouveau,date:P.date,ancien:+l.loyer||0};l.base={...l.base,taux:+P.taux,ipc:+P.ipc,ipcBase:'2025',date:P.date};if(P.date<=td()){l.loyer=c.nouveau;delete l.adapt}n++});ADP=null;commit(`${n} loyer${n>1?'s':''} adapté${n>1?'s':''} dès le ${fd(P.date)}. Les factures de loyer en tiendront compte.`);break}
     case'install':(async()=>{const e=INSTALL;if(!e){installHelp();return}e.prompt();try{await e.userChoice}catch{}INSTALL=null;render()})();break;
     case'installhelp':installHelp();break;
     case'xls':exportModal();break;
