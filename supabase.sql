@@ -45,3 +45,10 @@ create policy "fichiers_modification" on storage.objects for update to authentic
   using (bucket_id = 'fichiers' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "fichiers_suppression" on storage.objects for delete to authenticated
   using (bucket_id = 'fichiers' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 4. Autorisations d'accès aux tables (nécessaire sur les projets Supabase récents).
+--    Les règles de sécurité ci-dessus limitent toujours chaque compte à ses propres données.
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update on public.etats to authenticated;
+grant select on public.abonnements to authenticated;
+grant all on public.etats, public.abonnements to service_role;
