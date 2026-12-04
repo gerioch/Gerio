@@ -1002,7 +1002,7 @@ function authView(m,msg){
   ${m==='msg'?'':''}`;
   const i=$('#abody input');i&&i.focus();
 }
-$('#auth').addEventListener('click',e=>{const b=e.target.closest('[data-av]');if(b){e.preventDefault();authView(b.dataset.av)}});
+$('#auth').addEventListener('click',async e=>{if(e.target.closest('[data-a=relog]')){await sb.auth.signOut();location.replace(location.pathname);return}const b=e.target.closest('[data-av]');if(b){e.preventDefault();authView(b.dataset.av)}});
 $('#auth').addEventListener('submit',async e=>{
   const f=e.target,k=f.dataset.af;if(!k)return;e.preventDefault();const v=Object.fromEntries(new FormData(f)),btn=f.querySelector('button.p');btn.disabled=true;
   try{
@@ -1016,7 +1016,7 @@ $('#auth').addEventListener('submit',async e=>{
 async function enter(user){
   USER=user;setSync('load');
   const[{data:row,error}]=await Promise.all([sb.from('etats').select('etat').eq('user_id',user.id).maybeSingle(),loadAbo()]);
-  if(error){authView('msg','Impossible de charger vos données. Vérifiez votre connexion et rechargez la page.');return}
+  if(error){authView('msg','Impossible de charger vos données. Rechargez la page. Si le problème continue, envoyez ce détail au support : '+esc(error.message||error.code||'inconnu')+' <br><br><button class="btn" data-a="relog">Se reconnecter</button>');return}
   S=row&&row.etat?norm(row.etat):blank();READY=true;$('#auth').hidden=true;setSync('ok');
   if(!VIEWS.some(v=>'#'+v[0]===location.hash))history.replaceState(null,'',location.pathname+location.search+'#tableau');
   render();
