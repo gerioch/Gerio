@@ -230,7 +230,7 @@ a.btn{text-decoration:none;color:inherit}
 @media(max-width:560px){.opt2{grid-template-columns:minmax(0,1fr)}}
 .optc{display:flex;flex-direction:column;gap:8px;text-align:left;padding:22px;border-radius:14px;border:2px solid var(--line);background:var(--card);cursor:pointer;min-height:124px}
 .optc b{font:600 20px "Inter Tight",sans-serif}.optc span{color:var(--mute)}.optc:hover,.optc.on{border-color:var(--g)}
-.wl{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 110px 100px minmax(0,1.3fr) 44px;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+.wl{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 100px 90px 80px minmax(0,1.3fr) 44px;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
 .wl label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .wl input,.wl select{min-height:44px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-size:16px;width:100%;color:var(--ink)}
 .wl .x{min-height:44px;border:0;background:none;cursor:pointer;color:var(--mute);font-size:24px}
@@ -362,7 +362,7 @@ function demo(){
   const F={id:uid(),type:'fournisseur',prenom:'',nom:'Sanitaires Pythoud SA',rue:'Zone industrielle',no:'3',npa:'1630',localite:'Bulle',email:'',tel:'026 912 00 00',notes:'Chauffage et sanitaire'};
   s.contacts=[...T,P,F];
   const L=[[0,'A1','Appartement',3.5,1650,220,0,82],[0,'A2','Appartement',4.5,1890,250,1,104],[0,'A3','Studio',1,890,120,2,34],[0,'P1','Parking',0,120,0,-1,0],[1,'1.1','Appartement',2.5,1290,180,3,61],[1,'1.2','Appartement',3.5,1540,210,4,79],[1,'RDC','Commerce',0,2400,300,5,120]];
-  s.lots=L.map(l=>({id:uid(),immeubleId:B[l[0]].id,ref:l[1],type:l[2],pieces:l[3],loyer:l[4],charges:l[5],locataireId:l[6]<0?'':T[l[6]].id,surface:l[7]}));
+  s.lots=L.map(l=>({id:uid(),immeubleId:B[l[0]].id,ref:l[1],type:l[2],pieces:l[3],loyer:l[4],charges:l[5],locataireId:l[6]<0?'':T[l[6]].id,surface:l[7],parking:0,parkingRef:''}));s.lots[0].parking=120;s.lots[0].parkingRef='3';s.lots[5].parking=150;s.lots[5].parkingRef='G2';
   const docs=[],months=monthsBack(13);
   months.forEach((m,mi)=>{s.lots.filter(l=>l.locataireId).forEach(l=>{
     const ech=m+'-01',d=rentDoc(l,m,addD(ech,-11),ech);
@@ -389,7 +389,7 @@ function demo(){
   docs.forEach(d=>{const k=d.kind==='devis'?'D':'F';s.seq[k]++;d.no=k+'-'+d.date.slice(0,4)+'-'+String(s.seq[k]).padStart(3,'0')});
   s.docs=docs;return s;
 }
-function rentDoc(l,m,date,ech){const lo=typeof loyerAt==='function'?loyerAt(l,m):+l.loyer||0;return{id:uid(),kind:'facture',contactId:l.locataireId,lotId:l.id,periode:m,date,echeance:ech,tva:false,statut:'envoyee',lignes:[{desc:'Loyer net '+ml(m)+' – lot '+l.ref,qte:1,prix:lo},...(+l.charges?[{desc:'Acompte de charges',qte:1,prix:+l.charges}]:[])],notes:'',paiements:[],rappels:[]}}
+function rentDoc(l,m,date,ech){const lo=typeof loyerAt==='function'?loyerAt(l,m):+l.loyer||0;return{id:uid(),kind:'facture',contactId:l.locataireId,lotId:l.id,periode:m,date,echeance:ech,tva:false,statut:'envoyee',lignes:[{desc:'Loyer net '+ml(m)+' – lot '+l.ref,qte:1,prix:lo},...(+l.charges?[{desc:'Acompte de charges',qte:1,prix:+l.charges}]:[]),...(+l.parking?[{desc:'Place de parc'+(l.parkingRef?' n° '+l.parkingRef:''),qte:1,prix:+l.parking}]:[])],notes:'',paiements:[],rappels:[]}}
 
 let S=blank();
 /* ---------- calculs ---------- */
@@ -420,7 +420,7 @@ const V={};
 V.tableau=()=>{
   if(!S.immeubles.length&&!S.demo)return wizard();
   const today=td(),cur=today.slice(0,7),F=factures();
-  const occ=S.lots.filter(l=>l.locataireId),att=occ.reduce((a,l)=>a+(+l.loyer||0)+(+l.charges||0),0);
+  const occ=S.lots.filter(l=>l.locataireId),att=occ.reduce((a,l)=>a+totLot(l),0);
   const enc=allPays().filter(p=>p.date.slice(0,7)===cur).reduce((a,p)=>a+ +p.montant,0);
   const late=F.filter(d=>st(d)==='retard'),imp=late.reduce((a,d)=>a+solde(d),0),deb=new Set(late.map(d=>d.contactId)).size;
   const open=F.filter(d=>['ouverte','partiel'].includes(st(d))),ouv=open.reduce((a,d)=>a+solde(d),0);
@@ -451,15 +451,16 @@ V.tableau=()=>{
 
 let bSel=null,bTab='lots';
 const PM0=monthsBack(13);let pDu=PM0[0]+'-01',pAu=lastDay(PM0[11]),pCle='surface';
+const totLot=l=>(+l.loyer||0)+(+l.charges||0)+(+l.parking||0);
 const lotsOf=bid=>S.lots.filter(l=>l.immeubleId===bid);
 const inB=(d,bid)=>{const l=d.lotId&&lot(d.lotId);return l&&l.immeubleId===bid};
 V.immeubles=()=>{
   const b=bSel&&imm(bSel);if(!b)bSel=null;
   if(!b)return{t:S.profil==='proprio'?'Mes biens':'Immeubles',sub:`${S.immeubles.length} immeuble${S.immeubles.length>1?'s':''} · ${S.lots.length} lots`,act:`<button class="btn p" data-a="edbld">${svg('plus')}Immeuble</button>`,
-   html:S.immeubles.length?`<div class="bcards">${S.immeubles.map(b=>{const ls=lotsOf(b.id),occ=ls.filter(l=>l.locataireId),et=occ.reduce((a,l)=>a+(+l.loyer||0)+(+l.charges||0),0),imp=factures().filter(d=>inB(d,b.id)&&st(d)==='retard').reduce((a,d)=>a+solde(d),0),ne=S.edl.filter(e=>ls.some(l=>l.id===e.lotId)).length;
+   html:S.immeubles.length?`<div class="bcards">${S.immeubles.map(b=>{const ls=lotsOf(b.id),occ=ls.filter(l=>l.locataireId),et=occ.reduce((a,l)=>a+totLot(l),0),imp=factures().filter(d=>inB(d,b.id)&&st(d)==='retard').reduce((a,d)=>a+solde(d),0),ne=S.edl.filter(e=>ls.some(l=>l.id===e.lotId)).length;
     return`<section class="card bc" data-a="openb" data-id="${b.id}" tabindex="0"><h2>${esc(b.nom)}</h2><div class="muted">${esc(b.rue)} ${esc(b.no)}, ${esc(b.npa)} ${esc(b.localite)}</div><dl><dt>Lots</dt><dd>${ls.length} · ${occ.length} loués</dd><dt>État locatif</dt><dd>${chf(et)} / mois</dd><dt>Impayés</dt><dd>${imp?`<span style="color:var(--bad)">${chf(imp)}</span>`:'—'}</dd><dt>États des lieux</dt><dd>${ne}</dd></dl></section>`}).join('')}</div>`
    :`<div class="card empty"><b>Aucun immeuble</b>Commencez par ajouter un immeuble, puis ses lots.<br><br><button class="btn p" data-a="edbld">${svg('plus')}Ajouter un immeuble</button></div>`};
-  const ls=lotsOf(b.id),et=ls.filter(l=>l.locataireId).reduce((a,l)=>a+(+l.loyer||0)+(+l.charges||0),0);
+  const ls=lotsOf(b.id),et=ls.filter(l=>l.locataireId).reduce((a,l)=>a+totLot(l),0);
   const act={lots:`<button class="btn" data-a="edbld" data-id="${b.id}">Modifier</button><button class="btn" data-a="adapt" data-id="${b.id}">Adapter les loyers</button><button class="btn p" data-a="edlot" data-b="${b.id}">${svg('plus')}Lot</button>`,frais:`<button class="btn p" data-a="edfrais">${svg('plus')}Dépense</button>`,decompte:'',edl:`<button class="btn" data-a="edlnew" data-t="sortie">État de sortie</button><button class="btn p" data-a="edlnew" data-t="entree">${svg('plus')}État d’entrée</button>`,docs:`<button class="btn p" data-a="addfic">${svg('plus')}Document</button>`}[bTab];
   const tabs=[['lots','Lots et locataires'],['frais','Charges et frais'],['decompte','Décompte de charges'],['edl','États des lieux'],['docs','Documents']];
   return{t:esc(b.nom),sub:`<button class="back" data-a="backb">← Tous les immeubles</button><br>${esc(b.rue)} ${esc(b.no)}, ${esc(b.npa)} ${esc(b.localite)} · état locatif ${chf(et)} / mois`,act,
@@ -467,8 +468,8 @@ V.immeubles=()=>{
 };
 const perHtml=()=>`<div class="per"><label>Du<input type="date" id="pdu" value="${pDu}"></label><label>Au<input type="date" id="pau" value="${pAu}"></label>${bTab==='decompte'?`<label>Clé de répartition<select id="pcle">${opts([['surface','Surface (m²)'],['pieces','Nombre de pièces'],['egal','Parts égales']],pCle)}</select></label>`:''}</div>`;
 const T_={};
-T_.lots=(b,ls)=>`${hint('Touchez un logement pour modifier son loyer ou lui attribuer un locataire. Nouveau locataire ? Ajoutez-le d’abord dans Contacts.')}<section class="card">${ls.length?`<table class="stack"><thead><tr><th>Lot</th><th>Type</th><th class="num">Surface</th><th>Locataire</th><th class="num">Loyer net</th><th class="num">Charges</th><th class="num">Total</th><th>Dernier loyer</th></tr></thead><tbody>${ls.map(l=>{const last=factures().filter(d=>d.lotId===l.id&&d.periode).sort((a,b)=>a.date<b.date?1:-1)[0],c=contact(l.locataireId);
-  return`<tr class="row" data-a="edlot" data-id="${l.id}"><td><b>${esc(l.ref)}</b></td><td>${esc(l.type)}${+l.pieces?' '+esc(l.pieces)+' p.':''}</td><td class="num">${+l.surface?esc(l.surface)+' m²':'—'}</td><td>${c?esc(cname(c))+(c.tel?`<br><span class="muted">${esc(c.tel)}</span>`:''):'<span class="tag">Vacant</span>'}</td><td class="num">${chf(l.loyer,false)}${l.adapt&&l.adapt.date>td()?`<br><span class="tag info">${chf(l.adapt.loyer,false)} dès le ${fd(l.adapt.date)}</span>`:''}</td><td class="num">${chf(l.charges,false)}</td><td class="num"><b>${chf((+l.loyer||0)+(+l.charges||0),false)}</b></td><td>${last?tag(st(last)):''}</td></tr>`}).join('')}</tbody></table>`:`<div class="empty"><b>Aucun lot</b>Ajoutez appartements, commerces ou places de parc.</div>`}</section>`;
+T_.lots=(b,ls)=>`${hint('Touchez un logement pour modifier son loyer ou lui attribuer un locataire. Nouveau locataire ? Ajoutez-le d’abord dans Contacts.')}<section class="card">${ls.length?`<table class="stack"><thead><tr><th>Lot</th><th>Type</th><th class="num">Surface</th><th>Locataire</th><th class="num">Loyer net</th><th class="num">Charges</th><th class="num">Parc</th><th class="num">Total</th><th>Dernier loyer</th></tr></thead><tbody>${ls.map(l=>{const last=factures().filter(d=>d.lotId===l.id&&d.periode).sort((a,b)=>a.date<b.date?1:-1)[0],c=contact(l.locataireId);
+  return`<tr class="row" data-a="edlot" data-id="${l.id}"><td><b>${esc(l.ref)}</b></td><td>${esc(l.type)}${+l.pieces?' '+esc(l.pieces)+' p.':''}</td><td class="num">${+l.surface?esc(l.surface)+' m²':'—'}</td><td>${c?esc(cname(c))+(c.tel?`<br><span class="muted">${esc(c.tel)}</span>`:''):'<span class="tag">Vacant</span>'}</td><td class="num">${chf(l.loyer,false)}${l.adapt&&l.adapt.date>td()?`<br><span class="tag info">${chf(l.adapt.loyer,false)} dès le ${fd(l.adapt.date)}</span>`:''}</td><td class="num">${chf(l.charges,false)}</td><td class="num">${+l.parking?chf(l.parking,false)+(l.parkingRef?`<br><span class="muted">n° ${esc(l.parkingRef)}</span>`:''):'—'}</td><td class="num"><b>${chf(totLot(l),false)}</b></td><td>${last?tag(st(last)):''}</td></tr>`}).join('')}</tbody></table>`:`<div class="empty"><b>Aucun lot</b>Ajoutez appartements, commerces ou places de parc.</div>`}</section>`;
 T_.frais=(b)=>{
   const F=S.frais.filter(f=>f.immeubleId===b.id&&f.date>=pDu&&f.date<=pAu).sort((x,y)=>x.date<y.date?1:-1);
   const enc=factures().filter(d=>inB(d,b.id)).flatMap(d=>d.paiements||[]).filter(p=>p.date>=pDu&&p.date<=pAu).reduce((a,p)=>a+ +p.montant,0);
@@ -587,7 +588,7 @@ function edLot(id,bid){const l=lot(id)||{immeubleId:bid,ref:'',type:'Appartement
   modal(`<form data-f="lot" data-id="${id||''}"><h2>${id?'Lot '+esc(l.ref):'Nouveau lot'}</h2><div class="fg">
   <label class="f"><span>Immeuble</span><select name="immeubleId">${opts(S.immeubles.map(b=>[b.id,b.nom]),l.immeubleId)}</select></label>${fl('Référence du lot','ref',l.ref)}
   <label class="f"><span>Type</span><select name="type">${opts(TYPES_L.map(t=>[t,t]),l.type)}</select></label>${fl('Pièces','pieces',l.pieces,'','number" step="0.5')}${fl('Surface (m²)','surface',l.surface??'','','number" step="0.5')}
-  ${fl('Loyer net mensuel (CHF)','loyer',l.loyer,'','number" step="0.05')}${fl('Acompte de charges (CHF)','charges',l.charges,'','number" step="0.05')}
+  ${fl('Loyer net mensuel (CHF)','loyer',l.loyer,'','number" step="0.05')}${fl('Acompte de charges (CHF)','charges',l.charges,'','number" step="0.05')}${fl('Place de parc / garage (CHF par mois)','parking',l.parking??'','','number" step="0.05')}${fl('N° de la place (facultatif)','parkingRef',l.parkingRef??'')}
   <label class="f"><span>Locataire</span><select name="locataireId">${opts(loc,l.locataireId)}</select></label></div>
   <p class="muted" style="font-size:14px">Nouveau locataire ? Créez-le d’abord dans Contacts.</p>
   <div class="foot">${id?'<button type="button" class="btn d l" data-a="dellot" data-id="'+id+'">Supprimer</button>':''}<button type="button" class="btn" data-a="close">Annuler</button><button class="btn p">Enregistrer</button></div></form>`)}
@@ -859,7 +860,7 @@ async function busy(btn,label,fn){const old=btn.innerHTML;btn.disabled=true;btn.
 let WZ=null;
 const wget=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],WZ);
 const wf=(l,p,cls='',ph='',type='text')=>`<label class="f ${cls}"><span>${l}</span><input data-w="${p}" type="${type}" value="${esc(wget(p)??'')}" placeholder="${esc(ph)}"></label>`;
-const newRow=()=>({ref:'',type:'Appartement',loyer:'',charges:'',loc:''});
+const newRow=()=>({ref:'',type:'Appartement',loyer:'',charges:'',parking:'',loc:''});
 function wizard(){
   if(!WZ)WZ={step:0,profil:'',co:{nom:S.company.nom,rue:S.company.rue,no:S.company.no,npa:S.company.npa,localite:S.company.localite,iban:S.company.iban},b:{nom:'',rue:'',no:'',npa:'',localite:''},lots:[newRow(),newRow()]};
   const s=WZ.step,pr=WZ.profil==='proprio';
@@ -868,8 +869,8 @@ function wizard(){
    `<h2>Vous êtes…</h2><p class="muted">Gério s’adapte à votre situation. Vous pourrez changer plus tard dans les paramètres.</p><div class="opt2"><button class="optc ${WZ.profil==='proprio'?'on':''}" data-a="wzp" data-k="proprio"><b>Propriétaire</b><span>Je loue mon appartement, ma maison ou mon immeuble</span></button><button class="optc ${WZ.profil==='regie'?'on':''}" data-a="wzp" data-k="regie"><b>Régie ou gérant</b><span>Je gère des immeubles pour des propriétaires</span></button></div><p style="margin-top:18px"><button class="lnk" data-a="demo2">Ou explorer d’abord avec des données d’exemple</button></p>`,
    `<h2>Vos coordonnées</h2><p class="muted">Elles apparaissent en tête de vos factures et documents.</p><div class="fg">${wf(pr?'Votre nom':'Nom de la régie','co.nom','w',pr?'ex. Marie Dupont':'ex. Régie du Lac Sàrl')}${wf('Rue','co.rue')}${wf('N°','co.no')}${wf('NPA','co.npa')}${wf('Localité','co.localite')}${wf('IBAN (facultatif)','co.iban','w','CH00 0000 0000 0000 0000 0')}</div><p class="hint">${svg('info')}L’IBAN est imprimé sur le bulletin QR pour que vos locataires paient en un scan. Vous pouvez l’ajouter plus tard.</p>`,
    `<h2>${pr?'Votre bien':'Votre premier immeuble'}</h2><p class="muted">${pr?'Maison, appartement ou immeuble : indiquez son adresse.':'Vous ajouterez les autres immeubles ensuite.'}</p><div class="fg">${wf('Nom (pour vous y retrouver)','b.nom','w','ex. Immeuble Rougève')}${wf('Rue','b.rue')}${wf('N°','b.no')}${wf('NPA','b.npa')}${wf('Localité','b.localite')}</div>`,
-   `<h2>${pr?'Ce que vous louez':'Les logements de l’immeuble'}</h2><p class="muted">Un logement par ligne, avec le loyer mensuel. Laissez le locataire vide si c’est libre.</p>
-   ${WZ.lots.map((r,i)=>`<div class="wl"><label class="wide"><span>Nom du logement</span><input data-w="lots.${i}.ref" value="${esc(r.ref)}" placeholder="ex. Appartement 1er étage"></label><label><span>Type</span><select data-w="lots.${i}.type">${opts(TYPES_L.map(t=>[t,t]),r.type)}</select></label><label><span>Loyer net CHF</span><input data-w="lots.${i}.loyer" type="number" step="0.05" value="${esc(r.loyer)}" inputmode="decimal"></label><label><span>Charges CHF</span><input data-w="lots.${i}.charges" type="number" step="0.05" value="${esc(r.charges)}" inputmode="decimal"></label><label class="wide2"><span>Locataire (prénom nom)</span><input data-w="lots.${i}.loc" value="${esc(r.loc)}" placeholder="ex. Sophie Morel"></label>${WZ.lots.length>1?`<button type="button" class="x" data-a="wzrm" data-i="${i}" aria-label="Retirer ce logement">×</button>`:'<span></span>'}</div>`).join('')}
+   `<h2>${pr?'Ce que vous louez':'Les logements de l’immeuble'}</h2><p class="muted">Un logement par ligne, avec le loyer mensuel. Ajoutez le prix de la place de parc ou du garage s’il est loué avec le logement. Laissez le locataire vide si c’est libre.</p>
+   ${WZ.lots.map((r,i)=>`<div class="wl"><label class="wide"><span>Nom du logement</span><input data-w="lots.${i}.ref" value="${esc(r.ref)}" placeholder="ex. Appartement 1er étage"></label><label><span>Type</span><select data-w="lots.${i}.type">${opts(TYPES_L.map(t=>[t,t]),r.type)}</select></label><label><span>Loyer net CHF</span><input data-w="lots.${i}.loyer" type="number" step="0.05" value="${esc(r.loyer)}" inputmode="decimal"></label><label><span>Charges CHF</span><input data-w="lots.${i}.charges" type="number" step="0.05" value="${esc(r.charges)}" inputmode="decimal"></label><label><span>Parc CHF</span><input data-w="lots.${i}.parking" type="number" step="0.05" value="${esc(r.parking||'')}" inputmode="decimal" placeholder="0"></label><label class="wide2"><span>Locataire (prénom nom)</span><input data-w="lots.${i}.loc" value="${esc(r.loc)}" placeholder="ex. Sophie Morel"></label>${WZ.lots.length>1?`<button type="button" class="x" data-a="wzrm" data-i="${i}" aria-label="Retirer ce logement">×</button>`:'<span></span>'}</div>`).join('')}
    <button class="btn s" data-a="wzadd">${svg('plus')}Ajouter un logement</button><p class="hint" style="margin-top:16px">${svg('info')}Surface, pièces, téléphone des locataires… se complètent plus tard, sans obligation.</p>`][s];
   return{t:'Bienvenue dans Gério',sub:'4 étapes, environ 3 minutes',act:'',
    html:`<section class="card wz">${dots}${body}<div class="foot">${s>0?'<button class="btn l" data-a="wz" data-k="prev">Retour</button>':''}${s===1||s===2?'<button class="btn" data-a="wz" data-k="next">Passer</button>':''}${s>0?`<button class="btn p" data-a="wz" data-k="${s===3?'fin':'next'}">${s===3?'Terminer':'Continuer'}</button>`:''}</div></section>`};
@@ -883,7 +884,7 @@ function wzGo(k){
   Object.assign(S.company,WZ.co);S.profil=WZ.profil||'proprio';S.immeubles.push(b);
   WZ.lots.filter(r=>r.ref.trim()||+r.loyer).forEach((r,i)=>{let lid='';const nm=r.loc.trim();
     if(nm){const p=nm.split(/\s+/),c={id:uid(),type:'locataire',prenom:p.length>1?p[0]:'',nom:p.length>1?p.slice(1).join(' '):p[0],rue:b.rue,no:b.no,npa:b.npa,localite:b.localite,email:'',tel:'',notes:''};S.contacts.push(c);lid=c.id}
-    S.lots.push({id:uid(),immeubleId:b.id,ref:r.ref.trim()||'Logement '+(i+1),type:r.type,pieces:0,surface:0,loyer:+r.loyer||0,charges:+r.charges||0,locataireId:lid})});
+    S.lots.push({id:uid(),immeubleId:b.id,ref:r.ref.trim()||'Logement '+(i+1),type:r.type,pieces:0,surface:0,loyer:+r.loyer||0,charges:+r.charges||0,parking:+r.parking||0,parkingRef:'',locataireId:lid})});
   WZ=null;save();render();scrollTo(0,0);toast('C’est prêt ! Voici votre tableau de bord.');
 }
 document.addEventListener('input',e=>{if(WZ&&e.target.dataset.w)setP(WZ,e.target.dataset.w,e.target.value)});
@@ -1177,7 +1178,7 @@ function adaptLetter(lid){
    ${B.ipc?`<tr><td>Renchérissement, 40 % de l’IPC : de ${esc(B.ipc)} (base ${B.ipcBase==='2020'?'déc. 2020':'déc. 2025'}) à ${esc(P.ipc)} (base déc. 2025)</td><td class="num">${pc(c.ipcP)}</td></tr>`:''}
    ${c.cP?`<tr><td>Hausse générale des coûts depuis le ${fd(B.date)}</td><td class="num">${pc(c.cP)}</td></tr>`:''}
    <tr><td><b>Variation totale</b></td><td class="num"><b>${pc(c.tot)}</b></td></tr></tbody></table>
-  <table style="margin-top:14px"><tbody><tr><td>Loyer net actuel</td><td class="num">${chf(l.loyer)}</td></tr><tr><td><b>Nouveau loyer net</b></td><td class="num"><b>${chf(c.nouveau)}</b></td></tr><tr><td>Acompte de charges (inchangé)</td><td class="num">${chf(l.charges)}</td></tr><tr><td><b>Nouveau total mensuel</b></td><td class="num"><b>${chf(c.nouveau+(+l.charges||0))}</b></td></tr></tbody></table>
+  <table style="margin-top:14px"><tbody><tr><td>Loyer net actuel</td><td class="num">${chf(l.loyer)}</td></tr><tr><td><b>Nouveau loyer net</b></td><td class="num"><b>${chf(c.nouveau)}</b></td></tr><tr><td>Acompte de charges (inchangé)</td><td class="num">${chf(l.charges)}</td></tr>${+l.parking?`<tr><td>Place de parc (inchangée)</td><td class="num">${chf(l.parking)}</td></tr>`:''}<tr><td><b>Nouveau total mensuel</b></td><td class="num"><b>${chf(c.nouveau+(+l.charges||0)+(+l.parking||0))}</b></td></tr></tbody></table>
   ${hausse?'<p style="margin-top:16px">La notification officielle de cette adaptation vous parvient sur la formule agréée par le canton, conformément à l’art. 269d du Code des obligations. Elle mentionne vos droits et le délai de contestation.</p>':'<p style="margin-top:16px">Les autres clauses de votre bail restent inchangées.</p>'}
   <p>Nous restons à votre disposition pour toute question et vous adressons nos meilleures salutations.</p><p style="margin-top:28px">${esc(C.nom)}</p></div>
   <div class="foot"><button class="btn" data-a="adback">Retour au calcul</button><button class="btn p" data-a="pdf" data-s=".rep" data-n="${esc('Adaptation loyer '+l.ref+' '+fd(P.date))}">PDF</button></div>`);
@@ -1301,7 +1302,7 @@ document.addEventListener('submit',e=>{
   if(k==='tpl'){const m={};Object.keys(TPL).forEach(x=>{const s=(v[x+'_s']||'').trim(),b=(v[x+'_b']||'').trim();if(s!==TPL[x].s||b!==TPL[x].b)m[x]={s:s||TPL[x].s,b:b||TPL[x].b}});S.modeles=m;save();toast('Modèles enregistrés');return}
   if(k==='fic'){const files=[...$('#ficin').files];if(!files.length)return;const btn=$('#ficbtn');btn.disabled=true;uploadFiles(files,v.cat,v.lotId,(v.desc||'').trim(),btn).then(n=>{if(n){bTab='docs';commit(n+' document'+(n>1?'s':'')+' ajouté'+(n>1?'s':''))}else{btn.disabled=false;btn.textContent='Envoyer'}});return}
   if(k==='frais'){const m=+v.montant;if(!(m>0)){toast('Montant invalide');return}const o={immeubleId:v.immeubleId,date:v.date||td(),cat:v.cat,libelle:(v.libelle||'').trim(),fournisseurId:v.fournisseurId,montant:Math.round(m*100)/100,recup:!!v.recup};if(id)Object.assign(S.frais.find(f=>f.id===id),o);else S.frais.push({id:uid(),...o});commit('Dépense enregistrée');return}
-  if(k==='lot'){const o={immeubleId:v.immeubleId,ref:v.ref.trim()||'?',type:v.type,pieces:+v.pieces||0,surface:+v.surface||0,loyer:+v.loyer||0,charges:+v.charges||0,locataireId:v.locataireId};if(!id){const ac=access(),p=ac.paid&&PLANS[ac.plan];if(p&&S.lots.length>=p.max){toast(`La formule ${p.nom} est limitée à ${p.max} logements. Passez à la formule supérieure dans Paramètres.`);return}}if(id)Object.assign(lot(id),o);else S.lots.push({id:uid(),...o});commit('Lot enregistré');return}
+  if(k==='lot'){const o={immeubleId:v.immeubleId,ref:v.ref.trim()||'?',type:v.type,pieces:+v.pieces||0,surface:+v.surface||0,loyer:+v.loyer||0,charges:+v.charges||0,parking:+v.parking||0,parkingRef:(v.parkingRef||'').trim(),locataireId:v.locataireId};if(!id){const ac=access(),p=ac.paid&&PLANS[ac.plan];if(p&&S.lots.length>=p.max){toast(`La formule ${p.nom} est limitée à ${p.max} logements. Passez à la formule supérieure dans Paramètres.`);return}}if(id)Object.assign(lot(id),o);else S.lots.push({id:uid(),...o});commit('Lot enregistré');return}
   if(k==='c'){const o={};['type','prenom','nom','rue','no','npa','localite','email','tel','notes'].forEach(x=>o[x]=(v[x]||'').trim());if(!o.nom){toast('Le nom est obligatoire');return}if(id)Object.assign(contact(id),o);else S.contacts.push({id:uid(),...o});commit('Contact enregistré');return}
   if(k==='doc'){
     const lignes=readLines();if(!lignes.length){toast('Ajoutez au moins une ligne');return}
