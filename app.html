@@ -259,6 +259,7 @@ details.adv .fg{margin-top:8px}
 .plan ul{margin:6px 0 10px;padding-left:18px;color:var(--mute);font-size:15px}.plan .btn{margin-top:auto}
 </style>
 
+<style>.bk{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}.bk input{width:20px;height:20px;flex:none;margin-top:2px}</style>
 <div class="mo" id="mo" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -313,8 +314,8 @@ function tplPieces(l){
 }
 
 /* ---------- données ---------- */
-const blank=()=>({company:{nom:'',rue:'',no:'',npa:'',localite:'',iban:'',tvaNo:'',email:'',tel:'',taux:8.1,frais:[0,20,30],delai:10},immeubles:[],lots:[],contacts:[],docs:[],frais:[],decomptes:[],edl:[],fichiers:[],seq:{F:0,D:0},demo:false,profil:'',setup:{hide:false}});
-function norm(s){if(!s||typeof s!=='object')return demo();if(s.demo&&!Array.isArray(s.edl))return demo();const b=blank();s={...b,...s};s.company={...b.company,...(s.company||{})};['immeubles','lots','contacts','docs','frais','decomptes','edl','fichiers'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});if(!s.setup||typeof s.setup!=='object')s.setup={hide:false};if(!s.profil&&(s.immeubles.length||s.demo))s.profil='regie';return s}
+const blank=()=>({company:{nom:'',rue:'',no:'',npa:'',localite:'',iban:'',tvaNo:'',email:'',tel:'',taux:8.1,frais:[0,20,30],delai:10},immeubles:[],lots:[],contacts:[],docs:[],frais:[],decomptes:[],edl:[],fichiers:[],seq:{F:0,D:0},demo:false,profil:'',setup:{hide:false},banque:{ids:[]}});
+function norm(s){if(!s||typeof s!=='object')return demo();if(s.demo&&!Array.isArray(s.edl))return demo();const b=blank();s={...b,...s};s.company={...b.company,...(s.company||{})};['immeubles','lots','contacts','docs','frais','decomptes','edl','fichiers'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});if(!s.setup||typeof s.setup!=='object')s.setup={hide:false};if(!s.banque||!Array.isArray(s.banque.ids))s.banque={ids:[]};if(!s.profil&&(s.immeubles.length||s.demo))s.profil='regie';return s}
 function demo(){
   const s=blank(),today=td();s.demo=true;s.profil='regie';let seed=7;const rnd=n=>{seed=(seed*9301+49297)%233280;return Math.floor(seed/233280*n)};
   s.company={nom:'Régie Exemple Sàrl',rue:'Rue du Centre',no:'12',npa:'1618',localite:'Châtel-Saint-Denis',iban:'CH93 0076 2011 6238 5295 7',tvaNo:'CHE-123.456.789 TVA',email:'info@regie-exemple.ch',tel:'021 000 00 00',taux:8.1,frais:[0,20,30],delai:10};
@@ -487,8 +488,8 @@ V.factures=()=>{
 V.paiements=()=>{
   const open=factures().filter(d=>['ouverte','partiel','retard'].includes(st(d))).sort((a,b)=>a.echeance<b.echeance?-1:1);
   const late=open.filter(d=>st(d)==='retard'),pays=allPays().sort((a,b)=>a.date<b.date?1:-1).slice(0,15);
-  return{t:late.length?`${late.length} facture${late.length>1?'s':''} en retard`:'Aucune facture en retard',sub:`${chf(open.reduce((a,d)=>a+solde(d),0))} ouverts au total`,act:'',
-  html:`${hint('Quand un locataire paie, touchez « Encaisser ». En cas de retard, envoyez un rappel en un clic : les frais et le nouveau délai sont ajoutés automatiquement.')}<section class="card"><div class="hd"><h2>Factures ouvertes</h2></div>${open.length?`<table class="stack"><thead><tr><th>Facture</th><th>Débiteur</th><th>Échéance</th><th>Retard</th><th class="num">Solde</th><th></th></tr></thead><tbody>${open.map(d=>{const dl=daysLate(d),n=d.rappels.length;
+  return{t:late.length?`${late.length} facture${late.length>1?'s':''} en retard`:'Aucune facture en retard',sub:`${chf(open.reduce((a,d)=>a+solde(d),0))} ouverts au total`,act:`<button class="btn p" data-a="bank">Importer un relevé bancaire</button>`,
+  html:`${hint('Importez le relevé de votre e-banking (format camt) : les loyers payés sont reconnus et encaissés automatiquement grâce à la référence de chaque facture. Vous pouvez aussi toucher « Encaisser » à la main.')}<section class="card"><div class="hd"><h2>Factures ouvertes</h2></div>${open.length?`<table class="stack"><thead><tr><th>Facture</th><th>Débiteur</th><th>Échéance</th><th>Retard</th><th class="num">Solde</th><th></th></tr></thead><tbody>${open.map(d=>{const dl=daysLate(d),n=d.rappels.length;
    return`<tr><td><a href="#factures" data-a="view" data-id="${d.id}" style="color:inherit;font-weight:600">${esc(d.no)}</a></td><td>${esc(cname(contact(d.contactId)))}</td><td style="white-space:nowrap">${fd(d.echeance)}</td><td>${dl?`<span class="tag bad">${dl} j</span>`:'<span class="tag info">À échoir</span>'}${n?` <span class="tag warn">${NIV[n-1]}</span>`:''}</td><td class="num"><b>${chf(solde(d),false)}</b></td><td><div class="acts" style="justify-content:flex-end"><button class="btn s p" data-a="pay" data-id="${d.id}">Encaisser</button>${dl&&n<3?`<button class="btn s" data-a="rap" data-id="${d.id}">${NIV[n]}</button>`:''}</div></td></tr>`}).join('')}</tbody></table>`:`<div class="empty"><b>Tout est réglé</b>Aucune facture ouverte.</div>`}</section>
   <section class="card"><div class="hd"><h2>Derniers encaissements</h2></div>${pays.length?`<table class="stack"><thead><tr><th>Date</th><th>Facture</th><th>Débiteur</th><th class="num">Montant</th></tr></thead><tbody>${pays.map(p=>`<tr class="row" data-a="view" data-id="${p.d.id}"><td style="white-space:nowrap">${fd(p.date)}</td><td>${esc(p.d.no)}</td><td>${esc(cname(contact(p.d.contactId)))}</td><td class="num">${chf(p.montant,false)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucun encaissement enregistré.</div>'}</section>`};
 };
@@ -583,7 +584,7 @@ function spc(d){
   const c=S.company,k=contact(d.contactId),amt=solde(d);
   const deb=k&&k.npa&&k.localite?['S',cname(k).slice(0,70),k.rue,k.no,k.npa,k.localite,'CH']:['','','','','','',''];
   const msg=(d.no+' '+(d.lignes[0]?.desc||'')).slice(0,140);
-  return['SPC','0200','1',String(c.iban).replace(/\s/g,'').toUpperCase(),'S',c.nom.slice(0,70),c.rue,c.no,c.npa,c.localite,'CH','','','','','','','',amt>0?amt.toFixed(2):'','CHF',...deb,'NON','',msg,'EPD'].join('\n');
+  return['SPC','0200','1',String(c.iban).replace(/\s/g,'').toUpperCase(),'S',c.nom.slice(0,70),c.rue,c.no,c.npa,c.localite,'CH','','','','','','','',amt>0?amt.toFixed(2):'','CHF',...deb,'SCOR',rfRef(d),msg,'EPD'].join('\n');
 }
 function qrSvg(text){
   if(!window.qrcode)return'<div style="border:1px solid #000;height:100%;display:grid;place-items:center;text-align:center;font-size:10px">QR indisponible<br>hors connexion</div>';
@@ -606,9 +607,9 @@ function paper(d){
   <table><thead><tr><th>Désignation</th><th class="num">Qté</th><th class="num">Prix</th><th class="num">Montant</th></tr></thead><tbody>${d.lignes.map(x=>`<tr><td>${esc(x.desc)}</td><td class="num">${esc(x.qte)}</td><td class="num">${chf(x.prix,false)}</td><td class="num">${chf(x.qte*x.prix,false)}</td></tr>`).join('')}</tbody></table>
   <div class="pt"><div><span>Total HT</span><span>${chf(t.ht)}</span></div>${d.tva?`<div><span>TVA ${esc(c.taux)} %</span><span>${chf(t.tva)}</span></div>`:''}${t.fr?`<div><span>Frais de rappel</span><span>${chf(t.fr)}</span></div>`:''}<div class="g"><span>Total</span><span>${chf(t.ttc)}</span></div>${paid(d)?`<div><span>Déjà payé</span><span>− ${chf(paid(d))}</span></div><div class="g"><span>Solde dû</span><span>${chf(so)}</span></div>`:''}</div>
   ${d.notes?`<p style="margin-top:18px">${esc(d.notes)}</p>`:''}</div>
-  ${!dv?`<div class="qrb"><div class="rc"><h4>Récépissé</h4><div class="lb">Compte / Payable à</div><div>${esc(ib)}<br>${cAdr}</div><div class="lb">Payable par</div><div>${adr(k)}</div><div class="amt" style="margin-top:12px"><div><div class="lb">Monnaie</div>CHF</div><div><div class="lb">Montant</div>${so?chf(so,false).replace(/’/g,' '):''}</div></div><div class="acc">Point de dépôt</div></div>
+  ${!dv?`<div class="qrb"><div class="rc"><h4>Récépissé</h4><div class="lb">Compte / Payable à</div><div>${esc(ib)}<br>${cAdr}</div><div class="lb">Référence</div><div>${rfFmt(rfRef(d))}</div><div class="lb">Payable par</div><div>${adr(k)}</div><div class="amt" style="margin-top:12px"><div><div class="lb">Monnaie</div>CHF</div><div><div class="lb">Montant</div>${so?chf(so,false).replace(/’/g,' '):''}</div></div><div class="acc">Point de dépôt</div></div>
   <div class="ps"><div><h4>Section paiement</h4><div class="qr">${ibanOk(c.iban)?qrSvg(spc(d)):'<div style="border:1px dashed #c00;height:100%;display:grid;place-items:center;text-align:center;font-size:10px;padding:6px">Saisissez un IBAN valide dans Paramètres</div>'}</div><div class="amt"><div><div class="lb">Monnaie</div>CHF</div><div><div class="lb">Montant</div>${so?chf(so,false).replace(/’/g,' '):''}</div></div></div>
-  <div><div class="lb" style="margin-top:0">Compte / Payable à</div><div>${esc(ib)}<br>${cAdr}</div><div class="lb">Informations supplémentaires</div><div>${esc((d.no+' '+(d.lignes[0]?.desc||'')).slice(0,140))}</div><div class="lb">Payable par</div><div>${adr(k)}</div></div></div></div>`:''}
+  <div><div class="lb" style="margin-top:0">Compte / Payable à</div><div>${esc(ib)}<br>${cAdr}</div><div class="lb">Référence</div><div>${rfFmt(rfRef(d))}</div><div class="lb">Informations supplémentaires</div><div>${esc((d.no+' '+(d.lignes[0]?.desc||'')).slice(0,140))}</div><div class="lb">Payable par</div><div>${adr(k)}</div></div></div></div>`:''}
   </div></div>`;
 }
 function viewDoc(id){
@@ -617,7 +618,7 @@ function viewDoc(id){
   if(d.kind==='devis')a=`<button class="btn d l" data-a="deldoc" data-id="${id}">Supprimer</button><button class="btn" data-a="eddoc" data-id="${id}">Modifier</button>${s==='envoye'?`<button class="btn" data-a="refuse" data-id="${id}">Refusé</button><button class="btn p" data-a="accept" data-id="${id}">Accepté → facturer</button>`:''}`;
   else if(s==='brouillon')a=`<button class="btn d l" data-a="deldoc" data-id="${id}">Supprimer</button><button class="btn" data-a="eddoc" data-id="${id}">Modifier</button><button class="btn p" data-a="valid" data-id="${id}">Valider</button>`;
   else a=`<button class="btn d l" data-a="deldoc" data-id="${id}">Supprimer</button>${!paid(d)?`<button class="btn" data-a="eddoc" data-id="${id}">Modifier</button>`:''}${s==='retard'&&n<3?`<button class="btn" data-a="rap" data-id="${id}">${NIV[n]}</button>`:''}${s!=='payee'?`<button class="btn p" data-a="pay" data-id="${id}">Enregistrer un paiement</button>`:''}`;
-  const hist=[...(d.paiements||[]).map(p=>[p.date,'Paiement reçu',chf(p.montant)]),...d.rappels.map(r=>[r.date,NIV[r.niveau-1],r.frais?'frais '+chf(r.frais):'sans frais'])].sort((x,y)=>x[0]<y[0]?-1:1);
+  const hist=[...(d.paiements||[]).map(p=>[p.date,p.src==='banque'?'Paiement reçu (relevé bancaire)':'Paiement reçu',chf(p.montant)]),...d.rappels.map(r=>[r.date,NIV[r.niveau-1],r.frais?'frais '+chf(r.frais):'sans frais'])].sort((x,y)=>x[0]<y[0]?-1:1);
   modal(`<div class="hd" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap"><h2 style="margin:0">${esc(d.no)}</h2>${tag(s)}</div>${paper(d)}
   ${hist.length?`<table style="margin-bottom:8px"><tbody>${hist.map(h=>`<tr><td style="white-space:nowrap">${fd(h[0])}</td><td>${h[1]}</td><td class="num">${h[2]}</td></tr>`).join('')}</tbody></table>`:''}
   <div class="foot">${a}<button class="btn" data-a="pdf" data-s=".paper" data-n="${esc(d.no)}">PDF</button><button class="btn" data-a="close">Fermer</button></div>`);
@@ -854,6 +855,88 @@ function startCard(){
 }
 const hint=t=>`<p class="hint">${svg('info')}<span>${t}</span></p>`;
 
+/* ---------- référence RF et import bancaire (camt.053 / camt.054) ---------- */
+function rfRef(d){
+  const base=String(d.no||d.id).toUpperCase().replace(/[^0-9A-Z]/g,'').slice(-21)||'0';
+  const num=(base+'RF00').replace(/[A-Z]/g,ch=>String(ch.charCodeAt(0)-55));
+  let m=0;for(const c of num)m=(m*10+(+c))%97;
+  return'RF'+String(98-m).padStart(2,'0')+base;
+}
+const rfFmt=r=>r.replace(/(.{4})/g,'$1 ').trim();
+const normRef=s=>String(s||'').toUpperCase().replace(/\s/g,'');
+function parseCamt(xml){
+  const doc=new DOMParser().parseFromString(xml,'application/xml');
+  if(doc.getElementsByTagName('parsererror').length)throw new Error('Fichier illisible : choisissez le relevé au format camt (XML).');
+  const all=(el,n)=>[...el.getElementsByTagNameNS('*',n)];
+  const one=(el,path)=>{let cur=[el];for(const n of path.split('/')){cur=cur.flatMap(e=>[...e.children].filter(c=>c.localName===n));if(!cur.length)return null}return cur[0]};
+  const txt=(el,path)=>{const e=el&&one(el,path);return e?e.textContent.trim():''};
+  const deep=(el,n)=>{const e=el&&all(el,n)[0];return e?e.textContent.trim():''};
+  const out=[];
+  all(doc,'Ntry').forEach((n,ni)=>{
+    if(txt(n,'CdtDbtInd')!=='CRDT')return;
+    if(txt(n,'RvslInd')==='true')return;
+    const date=(txt(n,'BookgDt/Dt')||txt(n,'BookgDt/DtTm')||txt(n,'ValDt/Dt')||txt(n,'ValDt/DtTm')).slice(0,10);
+    const nref=txt(n,'AcctSvcrRef');
+    const txs=all(n,'TxDtls');
+    (txs.length?txs:[n]).forEach((t,ti)=>{
+      const amt=parseFloat(txt(t,'Amt')||txt(t,'AmtDtls/TxAmt/Amt')||(txs.length>1?'':txt(n,'Amt')))||0;
+      const ref=deep(one(t,'RmtInf')||t,'Ref');
+      const ustrd=all(t,'Ustrd').map(e=>e.textContent.trim()).join(' ');
+      const dbt=one(t,'RltdPties/Dbtr');const name=dbt?deep(dbt,'Nm'):'';
+      const key=[txt(t,'Refs/AcctSvcrRef')||nref||'',date,amt.toFixed(2),normRef(ref),ustrd.slice(0,40),name,txs.length>1?ti:''].join('|');
+      if(amt>0)out.push({key,date,amt,ref,ustrd,name});
+    });
+  });
+  return out;
+}
+function matchTx(tx,taken){
+  const open=factures().filter(d=>d.statut!=='brouillon'&&solde(d)>0&&!taken.has(d.id));
+  const r=normRef(tx.ref);
+  let d=r&&open.find(x=>rfRef(x)===r);if(d)return{d,sure:true,why:'référence'};
+  const u=(tx.ustrd+' '+tx.ref).toUpperCase();
+  d=open.find(x=>x.no&&u.includes(String(x.no).toUpperCase()));if(d)return{d,sure:true,why:'n° de facture'};
+  const nm=tx.name.toLowerCase();
+  const cand=open.filter(x=>Math.abs(solde(x)-tx.amt)<0.01).sort((a,b)=>a.echeance<b.echeance?-1:1);
+  d=cand.find(x=>{const c=contact(x.contactId);return c&&nm&&(nm.includes(c.nom.toLowerCase())||(c.prenom&&nm.includes(c.prenom.toLowerCase())))});
+  if(d)return{d,sure:false,why:'montant et nom'};
+  return null;
+}
+let BANK=null;
+function bankImport(){
+  modal(`<h2>Importer un relevé bancaire</h2>
+  <p>Gério reconnaît automatiquement les loyers payés grâce à la référence imprimée sur chaque facture QR.</p>
+  <ol class="muted" style="padding-left:20px;font-size:15px"><li>Dans votre e-banking, ouvrez les relevés ou documents de compte.</li><li>Téléchargez le relevé au format <b>camt.053</b> ou <b>camt.054</b> (fichier .xml). S’il arrive en .zip, décompressez-le d’abord.</li><li>Déposez-le ci-dessous.</li></ol>
+  <label class="f"><span>Fichier du relevé (.xml)</span><input type="file" id="camtin" accept=".xml,text/xml,application/xml" multiple style="padding-top:10px"></label>
+  <div class="foot"><button class="btn" data-a="close">Annuler</button></div>`,true);
+}
+async function bankRead(files){
+  try{
+    let txs=[];for(const f of files)txs=txs.concat(parseCamt(await f.text()));
+    const seen=new Set(S.banque.ids),taken=new Set(),rows=[];
+    let dup=0;
+    for(const tx of txs){if(seen.has(tx.key)){dup++;continue}seen.add(tx.key);const m=matchTx(tx,taken);if(m)taken.add(m.d.id);rows.push({tx,m})}
+    BANK=rows;bankReview(dup,txs.length);
+  }catch(e){toast(e.message||'Fichier non reconnu')}
+}
+function bankReview(dup,total){
+  const R=BANK,ok=R.filter(r=>r.m&&r.m.sure),mb=R.filter(r=>r.m&&!r.m.sure),no=R.filter(r=>!r.m);
+  const row=(r,i,chk)=>`<label class="bk"><input type="checkbox" data-bk="${i}" ${chk?'checked':''}><span><b>${chf(r.tx.amt)}</b> le ${fd(r.tx.date)} · ${esc(r.tx.name||'Payeur inconnu')}<br><span class="muted">→ ${esc(r.m.d.no)} · ${esc(cname(contact(r.m.d.contactId)))} · solde ${chf(solde(r.m.d))} · reconnu par ${r.m.why}</span></span></label>`;
+  modal(`<h2>Résultat de l’import</h2>
+  <p class="muted">${total} versement${total>1?'s':''} lu${total>1?'s':''}${dup?` · ${dup} déjà importé${dup>1?'s':''} auparavant`:''}.</p>
+  ${ok.length?`<div class="sec">Reconnus (${ok.length})</div>${ok.map(r=>row(r,R.indexOf(r),true)).join('')}`:''}
+  ${mb.length?`<div class="sec">À vérifier (${mb.length})</div><p class="muted" style="font-size:14px">Même montant et même nom, mais sans référence : cochez s’ils correspondent.</p>${mb.map(r=>row(r,R.indexOf(r),false)).join('')}`:''}
+  ${no.length?`<div class="sec">Non reconnus (${no.length})</div><p class="muted" style="font-size:14px">Aucune facture ouverte ne correspond. Encaissez-les à la main si besoin.</p>${no.map(r=>`<div class="bk"><span><b>${chf(r.tx.amt)}</b> le ${fd(r.tx.date)} · ${esc(r.tx.name||'Payeur inconnu')}<br><span class="muted">${esc((r.tx.ref?rfFmt(r.tx.ref)+' ':'')+r.tx.ustrd).slice(0,120)}</span></span></div>`).join('')}`:''}
+  ${!R.length?'<div class="empty"><b>Rien de nouveau</b>Aucun nouveau versement dans ce relevé.</div>':''}
+  <div class="foot"><button class="btn" data-a="close">Annuler</button>${ok.length+mb.length?'<button class="btn p" data-a="bankok">Enregistrer les paiements cochés</button>':''}</div>`);
+}
+function bankApply(){
+  let n=0;const keys=[];
+  mb.querySelectorAll('input[data-bk]:checked').forEach(c=>{const r=BANK[+c.dataset.bk];if(!r||!r.m)return;const d=r.m.d;d.paiements.push({date:r.tx.date||td(),montant:Math.round(r.tx.amt*100)/100,src:'banque'});keys.push(r.tx.key);n++});
+  S.banque.ids=S.banque.ids.concat(keys).slice(-3000);
+  BANK=null;commit(n?`${n} paiement${n>1?'s':''} enregistré${n>1?'s':''}`:'Relevé importé');
+}
+mb.addEventListener('change',e=>{if(e.target.id==='camtin'&&e.target.files.length)bankRead([...e.target.files])});
+
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
@@ -861,6 +944,8 @@ document.addEventListener('click',e=>{
   const D=()=>S.docs.find(x=>x.id===id);
   switch(a){
     case'close':close();break;
+    case'bank':bankImport();break;
+    case'bankok':bankApply();break;
     case'subscribe':busy(t,'Redirection…',async()=>{const j=await apiPost('/api/checkout',{plan:t.dataset.k});location.href=j.url});break;
     case'portal':busy(t,'Ouverture…',async()=>{const j=await apiPost('/api/portal');location.href=j.url});break;
     case'logout':(async()=>{if(tmr){clearTimeout(tmr);await flush()}await sb.auth.signOut();location.replace(location.pathname)})();break;
