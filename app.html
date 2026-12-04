@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gério – Application</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2a5bd7">
+<link rel="icon" href="/icons/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gério">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -510,10 +517,11 @@ V.parametres=()=>{const c=S.company,ok=ibanOk(c.iban);
    ${fl('Frais mise en demeure (CHF)','f2',c.frais[2],'','number" step="0.05')}${fl('Délai après rappel (jours)','delai',c.delai,'','number')}
   </div><p class="muted" style="font-size:14px">Les loyers d’habitation sont exonérés de TVA ; activez la TVA facture par facture (honoraires, travaux).</p></details><div class="foot"><button class="btn p">Enregistrer</button></div></form>
   ${compteHtml()}
+  ${installCard()}
   ${modelesHtml()}
   <section class="card"><div class="hd"><h2>Vos données</h2></div>
    <p class="muted">Vos données sont enregistrées dans votre compte sur des serveurs sécurisés et restent privées. Gardez de temps en temps une sauvegarde.</p>
-   <div class="acts"><button class="btn" data-a="exp">Copier une sauvegarde</button><button class="btn" data-a="imp">Restaurer une sauvegarde</button><button class="btn" data-a="redemo">Charger l’exemple</button><button class="btn d" data-a="wipe">Effacer toutes les données</button></div>
+   <div class="acts"><button class="btn p" data-a="xls">Export pour la fiduciaire (Excel)</button><button class="btn" data-a="exp">Copier une sauvegarde</button><button class="btn" data-a="imp">Restaurer une sauvegarde</button><button class="btn" data-a="redemo">Charger l’exemple</button><button class="btn d" data-a="wipe">Effacer toutes les données</button></div>
   </section>`}};
 const fl=(l,n,v,cls='',type='text')=>`<label class="f ${cls}"><span>${l}</span><input name="${n}" type="${type}" value="${esc(v)}"></label>`;
 const opts=(arr,sel)=>arr.map(([v,l])=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(l)}</option>`).join('');
@@ -854,7 +862,7 @@ document.addEventListener('input',e=>{if(WZ&&e.target.dataset.w)setP(WZ,e.target
 document.addEventListener('change',e=>{if(WZ&&e.target.dataset.w)setP(WZ,e.target.dataset.w,e.target.value)});
 function startCard(){
   if(S.demo||S.setup.hide||!S.immeubles.length)return'';
-  const it=[[ibanOk(S.company.iban),'Ajouter votre IBAN pour les bulletins QR','gotop'],[S.lots.some(l=>l.locataireId),'Ajouter vos locataires','gob:lots'],[factures().length>0,'Créer les factures de loyer du mois','gen'],[S.fichiers.length>0,'Déposer vos baux dans Documents','gob:docs'],[S.frais.length>0,'Saisir une dépense (conciergerie, chauffage…)','gob:frais'],[S.edl.length>0,'Faire un état des lieux avec votre téléphone','gob:edl']];
+  const it=[[ibanOk(S.company.iban),'Ajouter votre IBAN pour les bulletins QR','gotop'],[S.lots.some(l=>l.locataireId),'Ajouter vos locataires','gob:lots'],[factures().length>0,'Créer les factures de loyer du mois','gen'],[S.fichiers.length>0,'Déposer vos baux dans Documents','gob:docs'],[S.frais.length>0,'Saisir une dépense (conciergerie, chauffage…)','gob:frais'],[S.edl.length>0,'Faire un état des lieux avec votre téléphone','gob:edl'],[isStandalone()||!!S.setup.app,'Installer Gério sur votre téléphone','app']];
   const n=it.filter(x=>x[0]).length;if(n===it.length)return'';
   return`<section class="card start"><div class="hd"><div><h2>Pour bien démarrer</h2><div class="muted">${n} sur ${it.length} terminé${n>1?'s':''}</div></div><button class="btn s" data-a="hidestart">Masquer</button></div><div class="prog"><i style="width:${n/it.length*100}%"></i></div><ul class="todo">${it.map(([ok,l,a])=>`<li class="${ok?'ok':''}"><button data-a="todo" data-k="${a}" ${ok?'disabled':''}><span class="ck2">${ok?'✓':''}</span><span>${l}</span>${ok?'':'<span class="go">→</span>'}</button></li>`).join('')}</ul></section>`;
 }
@@ -1025,6 +1033,56 @@ function lockHtml(f){const F=FEAT[f];return`<section class="card lockc">${svg('l
 function lockModal(f){modal(lockHtml(f)+'<div class="foot"><button class="btn" data-a="close">Fermer</button></div>',true)}
 function gate(f){if(hasF(f))return true;lockModal(f);return false}
 
+/* ---------- application installable ---------- */
+let INSTALL=null;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;if(READY)render()});
+addEventListener('appinstalled',()=>{INSTALL=null;toast('Gério est installé sur votre appareil');if(READY)render()});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+function installCard(){
+  if(isStandalone())return'';
+  return`<section class="card"><div class="hd"><div><h2>Application sur téléphone</h2><div class="muted">Ajoutez Gério à votre écran d’accueil : il s’ouvre comme une vraie application, en plein écran.</div></div>${INSTALL?'<button class="btn p" data-a="install">Installer l’application</button>':'<button class="btn" data-a="installhelp">Comment faire ?</button>'}</div></section>`}
+function installHelp(){
+  modal(`<h2>Installer Gério</h2>
+  <div class="sec" style="margin-top:6px">Sur iPhone ou iPad (Safari)</div><ol style="padding-left:20px;margin:0"><li>Touchez le bouton <b>Partager</b> (carré avec une flèche vers le haut).</li><li>Choisissez <b>Sur l’écran d’accueil</b>.</li><li>Touchez <b>Ajouter</b>.</li></ol>
+  <div class="sec">Sur Android (Chrome)</div><ol style="padding-left:20px;margin:0"><li>Touchez le menu <b>⋮</b> en haut à droite.</li><li>Choisissez <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.</li></ol>
+  <div class="sec">Sur ordinateur (Chrome ou Edge)</div><p style="margin:0">Cliquez l’icône d’installation à droite de la barre d’adresse.</p>
+  <div class="foot"><button class="btn p" data-a="close">J’ai compris</button></div>`,true)}
+
+/* ---------- export pour la fiduciaire ---------- */
+let XLP=null;
+function loadXlsx(){if(window.XLSX)return Promise.resolve();if(XLP)return XLP;XLP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>{XLP=null;rej(new Error('Module Excel indisponible, vérifiez la connexion'))};document.head.appendChild(s)});return XLP}
+function exportModal(){
+  const y=new Date().getFullYear();
+  modal(`<form data-f="xls"><h2>Export pour la fiduciaire</h2><p class="muted">Un fichier Excel avec le résumé par immeuble, les encaissements, les factures et les dépenses de la période.</p><div class="fg">
+  ${fl('Du','du',(y-1)+'-01-01','','date')}${fl('Au','au',(y-1)+'-12-31','','date')}
+  <label class="f w"><span>Immeuble</span><select name="b"><option value="">Tous les immeubles</option>${opts(S.immeubles.map(b=>[b.id,b.nom]),'')}</select></label></div>
+  <div class="chips" style="margin-top:12px">${[[y-1,'Année '+(y-1)],[y,'Année '+y]].map(([a,l])=>`<button type="button" class="chip" data-a="xlsy" data-k="${a}">${l}</button>`).join('')}</div>
+  <div class="foot"><button type="button" class="btn" data-a="close">Annuler</button><button class="btn p">Télécharger le fichier Excel</button></div></form>`,true)}
+async function exportXls(du,au,bid,btn){
+  await busy(btn,'Préparation…',async()=>{
+    await loadXlsx();
+    const B=S.immeubles.filter(b=>!bid||b.id===bid),inB2=(d,b)=>{const l=d.lotId&&lot(d.lotId);return l&&l.immeubleId===b.id};
+    const r2=x=>Math.round(x*100)/100,F=factures().filter(d=>d.statut!=='brouillon');
+    const lotInfo=d=>{const l=d.lotId&&lot(d.lotId);return{imm:l?imm(l.immeubleId)?.nom||'':'',lot:l?l.ref:''}};
+    const keep=d=>{if(!bid)return true;const l=d.lotId&&lot(d.lotId);return l&&l.immeubleId===bid};
+    const enc=F.filter(keep).flatMap(d=>(d.paiements||[]).filter(p=>p.date>=du&&p.date<=au).map(p=>{const i=lotInfo(d);return{'Date':p.date.split('-').reverse().join('.'),'Facture':d.no,'Immeuble':i.imm,'Logement':i.lot,'Payé par':cname(contact(d.contactId)),'Montant CHF':r2(+p.montant),'Source':p.src==='banque'?'Relevé bancaire':'Saisie manuelle'}}));
+    const fac=F.filter(keep).filter(d=>d.date>=du&&d.date<=au).map(d=>{const t=total(d),i=lotInfo(d);return{'N°':d.no,'Date':d.date.split('-').reverse().join('.'),'Échéance':d.echeance.split('-').reverse().join('.'),'Client':cname(contact(d.contactId)),'Immeuble':i.imm,'Logement':i.lot,'Période':d.periode?ml(d.periode):'','Montant HT':r2(t.ht),'TVA':r2(t.tva),'Frais de rappel':r2(t.fr),'Total CHF':r2(t.ttc),'Payé':r2(paid(d)),'Solde':r2(solde(d)),'Statut':ST[st(d)][0]}});
+    const dep=S.frais.filter(f=>(!bid||f.immeubleId===bid)&&f.date>=du&&f.date<=au).sort((a,b)=>a.date<b.date?-1:1).map(f=>({'Date':f.date.split('-').reverse().join('.'),'Immeuble':imm(f.immeubleId)?.nom||'','Catégorie':f.cat,'Libellé':f.libelle,'Fournisseur':f.fournisseurId?cname(contact(f.fournisseurId)):'','Récupérable':f.recup?'Oui':'Non','Montant CHF':r2(+f.montant)}));
+    const res=B.map(b=>{const fb=F.filter(d=>inB2(d,b));const factP=fb.filter(d=>d.date>=du&&d.date<=au).reduce((a,d)=>a+total(d).ttc,0),encP=fb.flatMap(d=>d.paiements||[]).filter(p=>p.date>=du&&p.date<=au).reduce((a,p)=>a+ +p.montant,0);
+      const fr=S.frais.filter(f=>f.immeubleId===b.id&&f.date>=du&&f.date<=au),rec=fr.filter(f=>f.recup).reduce((a,f)=>a+ +f.montant,0),aut=fr.filter(f=>!f.recup).reduce((a,f)=>a+ +f.montant,0);
+      return{'Immeuble':b.nom,'Adresse':`${b.rue} ${b.no}, ${b.npa} ${b.localite}`.trim(),'Facturé CHF':r2(factP),'Encaissé CHF':r2(encP),'Charges récupérables CHF':r2(rec),'Frais propriétaire CHF':r2(aut),'Résultat CHF':r2(encP-rec-aut),['Impayés au '+au.split('-').reverse().join('.')]:r2(fb.filter(d=>d.echeance<=au).reduce((a,d)=>a+solde(d),0))}});
+    const wb=XLSX.utils.book_new();
+    const add=(rows,name,empty)=>{const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{[empty]:''}]);const keys=Object.keys(rows[0]||{[empty]:''});ws['!cols']=keys.map(k=>({wch:Math.max(k.length,...rows.map(r=>String(r[k]??'').length))+2}));XLSX.utils.book_append_sheet(wb,ws,name)};
+    add(res,'Résumé','Aucun immeuble');add(enc,'Encaissements','Aucun encaissement sur la période');add(fac,'Factures','Aucune facture sur la période');add(dep,'Dépenses','Aucune dépense sur la période');
+    const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+    const nom=safeName(`Export fiduciaire ${S.company.nom||'Gerio'} ${du.split('-').reverse().join('.')} - ${au.split('-').reverse().join('.')}`)+'.xlsx';
+    await dlNs.save({filename:nom,data:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});
+    close();toast('Fichier Excel téléchargé');
+  });
+}
+
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
@@ -1032,6 +1090,10 @@ document.addEventListener('click',e=>{
   const D=()=>S.docs.find(x=>x.id===id);
   switch(a){
     case'close':close();break;
+    case'install':(async()=>{const e=INSTALL;if(!e){installHelp();return}e.prompt();try{await e.userChoice}catch{}INSTALL=null;render()})();break;
+    case'installhelp':installHelp();break;
+    case'xls':exportModal();break;
+    case'xlsy':{const f=t.closest('form');f.du.value=t.dataset.k+'-01-01';f.au.value=t.dataset.k+'-12-31';break}
     case'upgrade':if(ABO?.customer_id)busy(t,'Ouverture…',async()=>{const j=await apiPost('/api/portal');location.href=j.url});else{close();location.hash='#parametres';setTimeout(()=>document.getElementById('compte')?.scrollIntoView({behavior:'smooth'}),80)}break;
     case'per':PER=t.dataset.k;render();break;
     case'mail':sendModal(id);break;
@@ -1051,7 +1113,7 @@ document.addEventListener('click',e=>{
     case'wzadd':WZ.lots.push(newRow());render();break;
     case'wzrm':WZ.lots.splice(+t.dataset.i,1);render();break;
     case'hidestart':S.setup.hide=true;save();render();break;
-    case'todo':{const k=t.dataset.k;if(k==='gotop'){location.hash='#parametres';break}if(k==='gen'){if(!S.lots.some(l=>l.locataireId)){toast('Ajoutez d’abord un locataire à un logement');break}genModal();break}bSel=S.immeubles[0]?.id;bTab=k.split(':')[1];if(location.hash==='#immeubles')render();else location.hash='#immeubles';scrollTo(0,0);break}
+    case'todo':{const k=t.dataset.k;if(k==='gotop'){location.hash='#parametres';break}if(k==='app'){S.setup.app=true;save();if(INSTALL)INSTALL.prompt();else installHelp();render();break}if(k==='gen'){if(!S.lots.some(l=>l.locataireId)){toast('Ajoutez d’abord un locataire à un logement');break}genModal();break}bSel=S.immeubles[0]?.id;bTab=k.split(':')[1];if(location.hash==='#immeubles')render();else location.hash='#immeubles';scrollTo(0,0);break}
     case'openb':bSel=id;bTab='lots';render();scrollTo(0,0);break;
     case'backb':bSel=null;render();break;
     case'btab':bTab=t.dataset.k;render();break;
@@ -1114,6 +1176,7 @@ document.addEventListener('submit',e=>{
   if(k==='co'){const c=S.company;if(v.profil)S.profil=v.profil;Object.assign(c,{nom:v.nom.trim(),rue:v.rue.trim(),no:v.no.trim(),npa:v.npa.trim(),localite:v.localite.trim(),email:v.email.trim(),tel:v.tel.trim(),iban:v.iban.trim(),tvaNo:v.tvaNo.trim(),taux:+v.taux||0,frais:[+v.f0||0,+v.f1||0,+v.f2||0],delai:+v.delai||10});S.demo=false;save();render();toast(ibanOk(c.iban)||!c.iban?'Paramètres enregistrés':'Enregistré – vérifiez l’IBAN');return}
   if(k==='bld'){const o={nom:v.nom.trim()||'Immeuble',rue:v.rue.trim(),no:v.no.trim(),npa:v.npa.trim(),localite:v.localite.trim()};if(id)Object.assign(imm(id),o);else S.immeubles.push({id:uid(),...o});commit('Immeuble enregistré');return}
   if(k==='mail'){mailSubmit(f);return}
+  if(k==='xls'){if(!v.du||!v.au||v.du>v.au){toast('Période invalide');return}exportXls(v.du,v.au,v.b,f.querySelector('button.p'));return}
   if(k==='tpl'){const m={};Object.keys(TPL).forEach(x=>{const s=(v[x+'_s']||'').trim(),b=(v[x+'_b']||'').trim();if(s!==TPL[x].s||b!==TPL[x].b)m[x]={s:s||TPL[x].s,b:b||TPL[x].b}});S.modeles=m;save();toast('Modèles enregistrés');return}
   if(k==='fic'){const files=[...$('#ficin').files];if(!files.length)return;const btn=$('#ficbtn');btn.disabled=true;uploadFiles(files,v.cat,v.lotId,(v.desc||'').trim(),btn).then(n=>{if(n){bTab='docs';commit(n+' document'+(n>1?'s':'')+' ajouté'+(n>1?'s':''))}else{btn.disabled=false;btn.textContent='Envoyer'}});return}
   if(k==='frais'){const m=+v.montant;if(!(m>0)){toast('Montant invalide');return}const o={immeubleId:v.immeubleId,date:v.date||td(),cat:v.cat,libelle:(v.libelle||'').trim(),fournisseurId:v.fournisseurId,montant:Math.round(m*100)/100,recup:!!v.recup};if(id)Object.assign(S.frais.find(f=>f.id===id),o);else S.frais.push({id:uid(),...o});commit('Dépense enregistrée');return}
