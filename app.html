@@ -267,7 +267,7 @@ details.adv .fg{margin-top:8px}
 </style>
 
 <style>.bk{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}.bk input{width:20px;height:20px;flex:none;margin-top:2px}</style>
-<style>.lockc{text-align:center;padding:36px 20px}.lockc>svg{width:34px;height:34px;color:var(--g2);margin-bottom:10px}.lockc h2{font-size:22px;max-width:520px;margin:0 auto 8px}.lockc p{max-width:480px;margin:0 auto 18px}</style>
+<style>.dac{width:110px;min-height:38px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:15px;text-align:right}.lockc{text-align:center;padding:36px 20px}.lockc>svg{width:34px;height:34px;color:var(--g2);margin-bottom:10px}.lockc h2{font-size:22px;max-width:520px;margin:0 auto 8px}.lockc p{max-width:480px;margin:0 auto 18px}</style>
 <style>
 .adt td{vertical-align:top}.adt .ai{width:100%;min-width:96px;min-height:38px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:15px;margin-bottom:4px}
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -482,7 +482,8 @@ function decompte(bid,du,au,cle){
   const fr=S.frais.filter(f=>f.immeubleId===bid&&f.recup&&f.date>=du&&f.date<=au),tot=fr.reduce((a,f)=>a+ +f.montant,0);
   const cats=CATS.map(([c])=>({c,m:fr.filter(f=>f.cat===c).reduce((a,f)=>a+ +f.montant,0)})).filter(x=>x.m);
   const ls=lotsOf(bid),w=l=>cle==='surface'?(+l.surface||0):cle==='pieces'?(+l.pieces||0):1,W=ls.reduce((a,l)=>a+w(l),0);
-  const rows=ls.map(l=>{const part=W?r05(tot*w(l)/W):0,ac=factures().filter(d=>d.lotId===l.id&&d.periode&&d.periode>=du.slice(0,7)&&d.periode<=au.slice(0,7)&&d.statut!=='brouillon').reduce((a,d)=>a+d.lignes.filter(x=>/charges/i.test(x.desc)).reduce((s,x)=>s+x.qte*x.prix,0),0);return{l,w:w(l),part,ac,solde:Math.round((part-ac)*100)/100}});
+  const ovr=(S.decAc||{})[bid+'|'+du+'|'+au]||{};
+  const rows=ls.map(l=>{const part=W?r05(tot*w(l)/W):0,acAuto=factures().filter(d=>d.lotId===l.id&&d.periode&&d.periode>=du.slice(0,7)&&d.periode<=au.slice(0,7)&&d.statut!=='brouillon').reduce((a,d)=>a+d.lignes.filter(x=>/charges/i.test(x.desc)).reduce((s,x)=>s+x.qte*x.prix,0),0);const man=ovr[l.id]!==undefined&&ovr[l.id]!=='';const ac=man?+ovr[l.id]:acAuto;return{l,w:w(l),part,ac,acAuto,man,solde:Math.round((part-ac)*100)/100}});
   return{fr,cats,tot,W,rows,unit:cle==='surface'?'m²':cle==='pieces'?'p.':'part'};
 }
 T_.decompte=(b)=>{
@@ -490,8 +491,8 @@ T_.decompte=(b)=>{
   const R=decompte(b.id,pDu,pAu,pCle),done=S.decomptes.find(x=>x.immeubleId===b.id&&x.du===pDu&&x.au===pAu);
   const due=R.rows.filter(r=>r.l.locataireId&&r.solde>0),ref=R.rows.filter(r=>r.l.locataireId&&r.solde<0);
   return`${trialTag('decompte')}${perHtml()}<div><section class="card"><div class="hd"><div><h2>Répartition par lot</h2><div class="muted">Charges récupérables de ${chf(R.tot)} réparties sur ${R.W} ${R.unit}</div></div></div>
-  ${R.rows.length?`<table class="stack"><thead><tr><th>Lot</th><th>Locataire</th><th class="num">Clé</th><th class="num">Part</th><th class="num">Acomptes</th><th class="num">Solde</th><th></th></tr></thead><tbody>${R.rows.map(r=>`<tr><td><b>${esc(r.l.ref)}</b></td><td>${r.l.locataireId?esc(cname(contact(r.l.locataireId))):'<span class="tag">Vacant – propriétaire</span>'}</td><td class="num">${r.w} ${R.unit}</td><td class="num">${chf(r.part,false)}</td><td class="num">${chf(r.ac,false)}</td><td class="num"><b style="color:${r.solde>0?'var(--bad)':r.solde<0?'var(--ok)':'inherit'}">${r.solde>0?'+':''}${chf(r.solde,false)}</b></td><td>${r.l.locataireId&&r.w?`<button class="btn s" data-a="decview" data-id="${r.l.id}">Voir</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucun lot dans cet immeuble.</div>'}
-  <p class="muted" style="font-size:14px">Solde positif : à payer par le locataire. Négatif : à lui rembourser. Les acomptes sont ceux facturés sur la période ; un changement de locataire en cours de période n’est pas encore réparti au prorata.</p>
+  ${R.rows.length?`<table class="stack"><thead><tr><th>Lot</th><th>Locataire</th><th class="num">Clé</th><th class="num">Part</th><th class="num">Acomptes</th><th class="num">Solde</th><th></th></tr></thead><tbody>${R.rows.map(r=>`<tr><td><b>${esc(r.l.ref)}</b></td><td>${r.l.locataireId?esc(cname(contact(r.l.locataireId))):'<span class="tag">Vacant – propriétaire</span>'}</td><td class="num">${r.w} ${R.unit}</td><td class="num">${chf(r.part,false)}</td><td class="num">${r.l.locataireId?`<input class="dac" data-l="${r.l.id}" type="number" step="0.05" value="${r.ac}" aria-label="Acomptes versés">${r.man?`<br><button class="lnk" style="font-size:13px" data-a="dacauto" data-id="${r.l.id}">auto : ${chf(r.acAuto,false)}</button>`:''}`:chf(r.ac,false)}</td><td class="num"><b style="color:${r.solde>0?'var(--bad)':r.solde<0?'var(--ok)':'inherit'}">${r.solde>0?'+':''}${chf(r.solde,false)}</b></td><td>${r.l.locataireId&&r.w?`<button class="btn s" data-a="decview" data-id="${r.l.id}">Voir</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucun lot dans cet immeuble.</div>'}
+  <p class="muted" style="font-size:14px">Solde positif : à payer par le locataire. Négatif : à lui rembourser. Les acomptes sont repris des factures de loyer de la période. Si une partie a été encaissée hors de Gério (par exemple avant votre inscription), corrigez le montant directement dans la colonne Acomptes. Un changement de locataire en cours de période n’est pas encore réparti au prorata.</p>
   <div class="foot">${done?`<span class="tag ok">Soldes facturés le ${fd(done.date)}</span>`:`<button class="btn p" data-a="decfact" ${due.length?'':'disabled'}>Facturer les soldes (${due.length})</button>`}</div>
   ${ref.length?`<p><b>À rembourser :</b> ${ref.map(r=>esc(cname(contact(r.l.locataireId)))+' '+chf(-r.solde)).join(' · ')}</p>`:''}</section>
   <section class="card"><div class="hd"><h2>Charges récupérables</h2></div>${R.cats.length?`<table><tbody>${R.cats.map(x=>`<tr><td>${esc(x.c)}</td><td class="num">${chf(x.m,false)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="num"><b>${chf(R.tot,false)}</b></td></tr></tbody></table>`:'<div class="empty">Aucune charge récupérable sur la période. Saisissez-les dans « Charges et frais ».</div>'}</section></div>`;
@@ -1203,6 +1204,7 @@ document.addEventListener('click',e=>{
   const D=()=>S.docs.find(x=>x.id===id);
   switch(a){
     case'close':close();ADP=null;break;
+    case'dacauto':{const k=bSel+'|'+pDu+'|'+pAu;if(S.decAc&&S.decAc[k]){delete S.decAc[k][id]}save();render();break}
     case'adapt':if(gate('adapt'))adaptModal(id);break;
     case'adsave':adaptReadBases();save();toast('Bases enregistrées');break;
     case'adlet':adaptReadBases();adaptLetter(id);break;
@@ -1288,6 +1290,7 @@ document.addEventListener('click',e=>{
   }
 });
 
+document.addEventListener('change',e=>{const t=e.target;if(t.classList&&t.classList.contains('dac')){const k=bSel+'|'+pDu+'|'+pAu;S.decAc=S.decAc||{};S.decAc[k]=S.decAc[k]||{};S.decAc[k][t.dataset.l]=t.value===''?'':Math.round(+t.value*100)/100;save();render()}});
 document.addEventListener('submit',e=>{
   const f=e.target,k=f.dataset.f;if(!k)return;e.preventDefault();
   const v=Object.fromEntries(new FormData(f)),id=f.dataset.id;
